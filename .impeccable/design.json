@@ -1,0 +1,898 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-27T13:04:45.862Z",
+  "title": "Design System: iFind QCU",
+  "extensions": {
+    "colorMeta": {
+      "office-paper": {
+        "role": "neutral",
+        "displayName": "Office Paper",
+        "canonical": "oklch(97.7% 0.010 87.5)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262420",
+          "#423F3A",
+          "#605D57",
+          "#83807A",
+          "#A7A49F",
+          "#CCCAC6",
+          "#EFEEED"
+        ]
+      },
+      "office-surface": {
+        "role": "neutral",
+        "displayName": "Office Surface",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242424",
+          "#404040",
+          "#5D5D5D",
+          "#808080",
+          "#A4A4A4",
+          "#CACACA",
+          "#EEEEEE"
+        ]
+      },
+      "office-raised": {
+        "role": "neutral",
+        "displayName": "Office Raised",
+        "canonical": "oklch(95.0% 0.017 88.0)",
+        "tonalRamp": [
+          "#0D0B07",
+          "#27241C",
+          "#433F36",
+          "#615D53",
+          "#848075",
+          "#A8A49A",
+          "#CDCAC3",
+          "#EFEEEC"
+        ]
+      },
+      "office-pressed": {
+        "role": "neutral",
+        "displayName": "Office Pressed",
+        "canonical": "oklch(91.7% 0.023 87.2)",
+        "tonalRamp": [
+          "#0D0B06",
+          "#282419",
+          "#453F32",
+          "#635D4F",
+          "#868071",
+          "#AAA497",
+          "#CECAC1",
+          "#F0EEEB"
+        ]
+      },
+      "office-hairline": {
+        "role": "neutral",
+        "displayName": "Office Hairline",
+        "canonical": "oklch(89.5% 0.024 88.2)",
+        "tonalRamp": [
+          "#0D0B05",
+          "#282419",
+          "#453F31",
+          "#635D4E",
+          "#868070",
+          "#AAA496",
+          "#CECAC0",
+          "#F0EEEB"
+        ]
+      },
+      "office-hairline-soft": {
+        "role": "neutral",
+        "displayName": "Office Hairline Soft",
+        "canonical": "oklch(92.9% 0.020 87.5)",
+        "tonalRamp": [
+          "#0D0B06",
+          "#27241B",
+          "#443F34",
+          "#625D51",
+          "#858073",
+          "#A9A498",
+          "#CECAC2",
+          "#EFEEEB"
+        ]
+      },
+      "office-border": {
+        "role": "neutral",
+        "displayName": "Office Border",
+        "canonical": "oklch(60.6% 0.027 83.4)",
+        "tonalRamp": [
+          "#0E0B05",
+          "#292317",
+          "#473F2F",
+          "#655D4C",
+          "#887F6E",
+          "#ACA494",
+          "#D0CABF",
+          "#F0EEEA"
+        ]
+      },
+      "office-ink": {
+        "role": "neutral",
+        "displayName": "Office Ink",
+        "canonical": "oklch(22.4% 0.010 80.6)",
+        "tonalRamp": [
+          "#0C0B08",
+          "#26241F",
+          "#433F3A",
+          "#615D57",
+          "#838079",
+          "#A8A49E",
+          "#CDCAC6",
+          "#EFEEED"
+        ]
+      },
+      "office-ink-body": {
+        "role": "neutral",
+        "displayName": "Office Ink Body",
+        "canonical": "oklch(32.8% 0.018 78.0)",
+        "tonalRamp": [
+          "#0D0B07",
+          "#28231C",
+          "#453F36",
+          "#635D53",
+          "#867F75",
+          "#AAA49A",
+          "#CECAC3",
+          "#F0EEEC"
+        ]
+      },
+      "office-ink-muted": {
+        "role": "neutral",
+        "displayName": "Office Ink Muted",
+        "canonical": "oklch(47.8% 0.024 81.7)",
+        "tonalRamp": [
+          "#0E0B05",
+          "#292319",
+          "#463F31",
+          "#655D4F",
+          "#887F70",
+          "#ABA496",
+          "#CFCAC0",
+          "#F0EEEB"
+        ]
+      },
+      "ballpoint": {
+        "role": "primary",
+        "displayName": "Ballpoint",
+        "canonical": "oklch(45.0% 0.212 267.0)",
+        "tonalRamp": [
+          "#03003C",
+          "#090078",
+          "#1422AD",
+          "#2A4AD2",
+          "#4872FC",
+          "#709CFF",
+          "#A6C8FF",
+          "#E1EEFF"
+        ]
+      },
+      "ballpoint-pressed": {
+        "role": "primary",
+        "displayName": "Ballpoint Pressed",
+        "canonical": "oklch(38.1% 0.180 267.1)",
+        "tonalRamp": [
+          "#020035",
+          "#080F6C",
+          "#182D9C",
+          "#3151C1",
+          "#5076EA",
+          "#789FFF",
+          "#ACC9FF",
+          "#E3EEFF"
+        ]
+      },
+      "ballpoint-disabled": {
+        "role": "primary",
+        "displayName": "Ballpoint Disabled",
+        "canonical": "oklch(88.8% 0.035 274.9)",
+        "tonalRamp": [
+          "#090A13",
+          "#202332",
+          "#3A3E52",
+          "#585C72",
+          "#7A7F96",
+          "#9FA4B9",
+          "#C6CAD8",
+          "#EDEEF3"
+        ]
+      },
+      "ballpoint-wash": {
+        "role": "primary",
+        "displayName": "Ballpoint Wash",
+        "canonical": "oklch(93.9% 0.023 275.4)",
+        "tonalRamp": [
+          "#090B11",
+          "#21232E",
+          "#3C3F4C",
+          "#5A5D6B",
+          "#7C7F8F",
+          "#A1A4B2",
+          "#C8CAD4",
+          "#EDEEF2"
+        ]
+      },
+      "tag-string": {
+        "role": "secondary",
+        "displayName": "Tag String",
+        "canonical": "oklch(60.0% 0.190 37.9)",
+        "tonalRamp": [
+          "#2A0000",
+          "#5B0000",
+          "#880000",
+          "#AF1800",
+          "#D9480F",
+          "#FB7950",
+          "#FFB195",
+          "#FFE6DC"
+        ]
+      },
+      "manila": {
+        "role": "secondary",
+        "displayName": "Manila",
+        "canonical": "oklch(91.8% 0.040 88.2)",
+        "tonalRamp": [
+          "#0F0B02",
+          "#2B2310",
+          "#493F26",
+          "#675D43",
+          "#8A7F65",
+          "#AEA48C",
+          "#D1CAB9",
+          "#F1EEE8"
+        ]
+      },
+      "manila-deep": {
+        "role": "secondary",
+        "displayName": "Manila Deep",
+        "canonical": "oklch(79.9% 0.089 83.6)",
+        "tonalRamp": [
+          "#150800",
+          "#351F00",
+          "#563A00",
+          "#755816",
+          "#9A7B3D",
+          "#BCA16A",
+          "#DBC8A4",
+          "#F4EEE1"
+        ]
+      },
+      "manila-ring": {
+        "role": "secondary",
+        "displayName": "Manila Ring",
+        "canonical": "oklch(76.1% 0.080 84.9)",
+        "tonalRamp": [
+          "#140900",
+          "#332000",
+          "#533B00",
+          "#725A22",
+          "#967D46",
+          "#B9A271",
+          "#D9C9A8",
+          "#F4EEE2"
+        ]
+      },
+      "manila-ink": {
+        "role": "secondary",
+        "displayName": "Manila Ink",
+        "canonical": "oklch(22.4% 0.010 80.6)",
+        "tonalRamp": [
+          "#0C0B08",
+          "#26241F",
+          "#433F3A",
+          "#615D57",
+          "#838079",
+          "#A8A49E",
+          "#CDCAC6",
+          "#EFEEED"
+        ]
+      },
+      "manila-muted": {
+        "role": "secondary",
+        "displayName": "Manila Muted",
+        "canonical": "oklch(38.3% 0.022 78.0)",
+        "tonalRamp": [
+          "#0E0B06",
+          "#29231A",
+          "#463E33",
+          "#655C50",
+          "#887F72",
+          "#ACA397",
+          "#CFCAC1",
+          "#F0EEEB"
+        ]
+      },
+      "status-green": {
+        "role": "tertiary",
+        "displayName": "Status Green",
+        "canonical": "oklch(51.2% 0.129 148.9)",
+        "tonalRamp": [
+          "#001200",
+          "#003100",
+          "#005110",
+          "#107131",
+          "#3F9553",
+          "#6FB97C",
+          "#A8D9B0",
+          "#E3F4E5"
+        ]
+      },
+      "status-amber": {
+        "role": "tertiary",
+        "displayName": "Status Amber",
+        "canonical": "oklch(50.8% 0.108 73.3)",
+        "tonalRamp": [
+          "#190500",
+          "#3D1900",
+          "#613300",
+          "#815200",
+          "#A7752B",
+          "#C99B5E",
+          "#E4C59D",
+          "#F8EDDE"
+        ]
+      },
+      "status-red": {
+        "role": "tertiary",
+        "displayName": "Status Red",
+        "canonical": "oklch(50.1% 0.178 28.7)",
+        "tonalRamp": [
+          "#290000",
+          "#580000",
+          "#860000",
+          "#AC1D17",
+          "#D64A3D",
+          "#F8796A",
+          "#FFB0A3",
+          "#FFE6E0"
+        ]
+      },
+      "night-desk": {
+        "role": "neutral",
+        "displayName": "Night Desk",
+        "canonical": "oklch(17.9% 0.007 78.1)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262421",
+          "#423F3C",
+          "#605D59",
+          "#82807C",
+          "#A7A4A0",
+          "#CCCAC8",
+          "#EFEEED"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "oklch(21.5% 0.009 75.1)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262420",
+          "#433F3B",
+          "#615D58",
+          "#83807A",
+          "#A8A49F",
+          "#CCCAC7",
+          "#EFEEED"
+        ]
+      },
+      "night-raised": {
+        "role": "neutral",
+        "displayName": "Night Raised",
+        "canonical": "oklch(25.4% 0.012 78.0)",
+        "tonalRamp": [
+          "#0D0B08",
+          "#27231E",
+          "#433F38",
+          "#625D56",
+          "#847F78",
+          "#A8A49D",
+          "#CDCAC5",
+          "#EFEEEC"
+        ]
+      },
+      "night-pressed": {
+        "role": "neutral",
+        "displayName": "Night Pressed",
+        "canonical": "oklch(29.2% 0.014 76.3)",
+        "tonalRamp": [
+          "#0D0B08",
+          "#27231E",
+          "#443F37",
+          "#625D55",
+          "#857F77",
+          "#A9A49C",
+          "#CECAC5",
+          "#F0EEEC"
+        ]
+      },
+      "night-hairline": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "oklch(31.4% 0.014 67.3)",
+        "tonalRamp": [
+          "#0D0B08",
+          "#28231E",
+          "#453E38",
+          "#635C56",
+          "#867F78",
+          "#AAA39D",
+          "#CECAC5",
+          "#F0EEEC"
+        ]
+      },
+      "night-hairline-soft": {
+        "role": "neutral",
+        "displayName": "Night Hairline Soft",
+        "canonical": "oklch(26.8% 0.012 67.3)",
+        "tonalRamp": [
+          "#0D0B08",
+          "#27231F",
+          "#443F39",
+          "#625C57",
+          "#857F79",
+          "#A9A39E",
+          "#CECAC6",
+          "#EFEEED"
+        ]
+      },
+      "night-border": {
+        "role": "neutral",
+        "displayName": "Night Border",
+        "canonical": "oklch(53.1% 0.027 82.0)",
+        "tonalRamp": [
+          "#0E0B05",
+          "#2A2317",
+          "#473F30",
+          "#655C4D",
+          "#887F6F",
+          "#ACA394",
+          "#D0CABF",
+          "#F0EEEA"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "oklch(95.3% 0.014 84.6)",
+        "tonalRamp": [
+          "#0D0B08",
+          "#27241D",
+          "#433F37",
+          "#615D55",
+          "#848077",
+          "#A8A49C",
+          "#CDCAC4",
+          "#EFEEEC"
+        ]
+      },
+      "night-ink-body": {
+        "role": "neutral",
+        "displayName": "Night Ink Body",
+        "canonical": "oklch(87.2% 0.023 84.6)",
+        "tonalRamp": [
+          "#0E0B06",
+          "#282319",
+          "#453F32",
+          "#645D4F",
+          "#877F71",
+          "#ABA496",
+          "#CFCAC1",
+          "#F0EEEB"
+        ]
+      },
+      "night-ink-muted": {
+        "role": "neutral",
+        "displayName": "Night Ink Muted",
+        "canonical": "oklch(72.8% 0.029 83.5)",
+        "tonalRamp": [
+          "#0E0B04",
+          "#2A2316",
+          "#473F2E",
+          "#665C4B",
+          "#897F6D",
+          "#ACA493",
+          "#D0CABE",
+          "#F0EEEA"
+        ]
+      },
+      "night-ballpoint": {
+        "role": "primary",
+        "displayName": "Night Ballpoint",
+        "canonical": "oklch(77.3% 0.115 273.1)",
+        "tonalRamp": [
+          "#050626",
+          "#171C52",
+          "#2D377B",
+          "#49579E",
+          "#6A7AC5",
+          "#8FA0E5",
+          "#BCC8F8",
+          "#E9EEFF"
+        ]
+      },
+      "night-ballpoint-pressed": {
+        "role": "primary",
+        "displayName": "Night Ballpoint Pressed",
+        "canonical": "oklch(83.8% 0.080 273.7)",
+        "tonalRamp": [
+          "#06091E",
+          "#1A2044",
+          "#333B6A",
+          "#4F5A8B",
+          "#717DB0",
+          "#96A2D2",
+          "#C0C9EA",
+          "#EBEEFA"
+        ]
+      },
+      "night-ballpoint-label": {
+        "role": "primary",
+        "displayName": "Night Ballpoint Label",
+        "canonical": "oklch(20.5% 0.062 270.5)",
+        "tonalRamp": [
+          "#060A1A",
+          "#1A223D",
+          "#333E61",
+          "#505C81",
+          "#727FA6",
+          "#97A3C8",
+          "#C1CAE3",
+          "#EBEEF7"
+        ]
+      },
+      "night-tag": {
+        "role": "secondary",
+        "displayName": "Night Tag",
+        "canonical": "oklch(27.1% 0.018 82.2)",
+        "tonalRamp": [
+          "#0D0B07",
+          "#28231C",
+          "#443F35",
+          "#635D53",
+          "#857F75",
+          "#A9A49A",
+          "#CECAC3",
+          "#F0EEEC"
+        ]
+      },
+      "night-tag-string": {
+        "role": "secondary",
+        "displayName": "Night Tag String",
+        "canonical": "oklch(70.5% 0.163 45.4)",
+        "tonalRamp": [
+          "#250000",
+          "#530000",
+          "#7E0300",
+          "#A23200",
+          "#CB5914",
+          "#ED8452",
+          "#FFB796",
+          "#FFE8DC"
+        ]
+      },
+      "night-status-green": {
+        "role": "tertiary",
+        "displayName": "Night Status Green",
+        "canonical": "oklch(78.1% 0.149 153.5)",
+        "tonalRamp": [
+          "#001300",
+          "#003300",
+          "#005411",
+          "#007431",
+          "#109954",
+          "#59BC7D",
+          "#9EDCB0",
+          "#DFF5E5"
+        ]
+      },
+      "night-status-amber": {
+        "role": "tertiary",
+        "displayName": "Night Status Amber",
+        "canonical": "oklch(81.0% 0.144 79.3)",
+        "tonalRamp": [
+          "#1C0400",
+          "#411600",
+          "#663000",
+          "#875000",
+          "#AD7300",
+          "#CF9A39",
+          "#E8C58B",
+          "#FAEDD9"
+        ]
+      },
+      "night-status-red": {
+        "role": "tertiary",
+        "displayName": "Night Status Red",
+        "canonical": "oklch(75.9% 0.144 26.1)",
+        "tonalRamp": [
+          "#240000",
+          "#500000",
+          "#7A0910",
+          "#9F332F",
+          "#C75851",
+          "#EA837A",
+          "#FDB6AE",
+          "#FFE7E4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The sign-in headline only."
+      },
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "The home search band headline (\"Lost something?\")."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles and the staff greeting; 18px/600 in the slim mobile bar."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads, modal titles, choice cards."
+      },
+      "card-title": {
+        "displayName": "Card title",
+        "purpose": "Item names on tags and list rows."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, descriptions, meta. Tabular figures."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Button labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, nav links, small buttons."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Status chips, badges, tag reference codes."
+      }
+    },
+    "themes": [
+      {
+        "name": "light",
+        "selector": ":root[data-theme=\"light\"]",
+        "purpose": "Office Desk: warm paper, white cards, near-black ink, Ballpoint actions, Manila tags."
+      },
+      {
+        "name": "dark",
+        "selector": ":root[data-theme=\"dark\"]",
+        "purpose": "Night Desk: warm charcoal, softened cream ink, Night Ballpoint actions; feature surfaces stay lit manila."
+      }
+    ],
+    "features": [
+      {
+        "name": "feature-gradient",
+        "value": "linear-gradient(135deg, #EFE3C6 0%, #EFE3C6 30%, #D9B97A 100%)",
+        "purpose": "Lit manila for the sign-in tag, the first due task, a tag that may be yours, the match mini-tag and note. Same in both themes; always Manila Ink text."
+      }
+    ],
+    "shadows": [
+      {
+        "name": "lift-light",
+        "value": "0 0 0 1px rgba(30,27,22,.03), 0 2px 6px rgba(30,27,22,.05), 0 4px 8px rgba(30,27,22,.10)",
+        "purpose": "The single floating tier in light mode: search bar, chips, hovered cards, menus, toasts."
+      },
+      {
+        "name": "lift-dark",
+        "value": "inset 0 .5px 0 rgba(255,240,220,.08), 0 10px 30px rgba(0,0,0,.45)",
+        "purpose": "The Night Desk equivalent; a faint warm top edge reads as light catching a raised surface."
+      },
+      {
+        "name": "card-edge",
+        "value": "inset 0 0 0 1px var(--hairline)",
+        "purpose": "At-rest edge on every card, panel and tile."
+      }
+    ],
+    "motion": [
+      {
+        "name": "spring",
+        "value": "linear(0, 0.058, 0.181, 0.322, 0.457, 0.575, 0.673, 0.752, 0.814, 0.861, 0.898, 0.925, 0.945, 0.96, 0.971, 0.979, 0.985, 0.989, 0.992, 0.995, 0.996, 0.997, 0.998, 0.999, 1)",
+        "purpose": "Critically damped spring (damping 1, no overshoot). Fallback cubic-bezier(.2,.9,.3,1)."
+      },
+      {
+        "name": "spring-duration",
+        "value": "590ms",
+        "purpose": "Response 0.4s: drawer, tag swing, toasts."
+      },
+      {
+        "name": "spring-duration-fast",
+        "value": "390ms",
+        "purpose": "Response 0.25s: switches and small toggles."
+      },
+      {
+        "name": "press",
+        "value": "100ms ease-out",
+        "purpose": "Press-down scale feedback (to 96-98%)."
+      },
+      {
+        "name": "gestures",
+        "value": "js/app.js spring(), project(), rubberband()",
+        "purpose": "Modal grows from its trigger; bottom sheet and drawer track 1:1, project momentum and hand off velocity; interrupted animations restart from the on-screen value."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sheet",
+        "value": "600px",
+        "purpose": "At and below: one-column grids; modal becomes a draggable bottom sheet."
+      },
+      {
+        "name": "tabbar",
+        "value": "860px",
+        "purpose": "At and below: floating pill tab bar."
+      },
+      {
+        "name": "drawer",
+        "value": "1100px",
+        "purpose": "At and below: links move into the swipeable drawer. Above: top bar plus the staff Office strip."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action per screen (Claim Coral in light; a white pill in dark).",
+      "html": "<button class=\"ds-btn-primary\">This is mine</button>",
+      "css": ".ds-btn-primary { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #2340C8; color: #FFFFFF; font-size: 16px; font-weight: 500; line-height: 1; cursor: pointer; transition: background-color .15s, transform 100ms ease-out; } .ds-btn-primary:hover { background: #1A31A0; } .ds-btn-primary:active { transform: scale(.97); background: #1A31A0; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #1E1B16; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined partner for cancel, sign out and other secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #FFFFFF; color: #1E1B16; box-shadow: inset 0 0 0 1px #1E1B16; font-size: 16px; font-weight: 500; line-height: 1; cursor: pointer; transition: background-color .15s, transform 100ms ease-out; } .ds-btn-secondary:hover { background: #F3EEE2; } .ds-btn-secondary:active { transform: scale(.97); } .ds-btn-secondary:focus-visible { outline: none; box-shadow: inset 0 0 0 1px #1E1B16, 0 0 0 2px #FFFFFF, 0 0 0 4px #1E1B16; }"
+    },
+    {
+      "name": "Search Bar",
+      "kind": "input",
+      "refersTo": "search-bar",
+      "description": "The home band pill search ending in a round primary Search button.",
+      "html": "<form class=\"ds-search\" role=\"search\"><input class=\"ds-search__input\" type=\"search\" placeholder=\"Search found items\" aria-label=\"Search found items\"><button class=\"ds-search__btn\" type=\"submit\">Search</button></form>",
+      "css": ".ds-search { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; display: flex; gap: 8px; max-width: 520px; padding: 8px; border-radius: 100px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E3DCCB, 0 0 0 1px rgba(30,27,22,.03), 0 2px 6px rgba(30,27,22,.05), 0 4px 8px rgba(30,27,22,.10); } .ds-search:focus-within { box-shadow: inset 0 0 0 2px #1E1B16, 0 0 0 1px rgba(30,27,22,.03), 0 2px 6px rgba(30,27,22,.05), 0 4px 8px rgba(30,27,22,.10); } .ds-search__input { flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border: 0; background: transparent; color: #1E1B16; font: inherit; font-size: 16px; outline: none; } .ds-search__input::placeholder { color: #645C4E; } .ds-search__btn { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; min-height: 48px; padding: 0 24px; border: 0; border-radius: 100px; background: #2340C8; color: #FFFFFF; font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color .15s, transform 100ms ease-out; } .ds-search__btn:hover { background: #1A31A0; } .ds-search__btn:active { transform: scale(.96); } .ds-search__btn:focus-visible { outline: none; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #1E1B16; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "text-input",
+      "description": "Form field with a label above; focus thickens the outline to 2px ink, no glow.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">QCU email</span><input class=\"ds-field__input\" type=\"email\" placeholder=\"yourname@qcu.edu.ph\"></label>",
+      "css": ".ds-field { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; display: grid; gap: 8px; max-width: 360px; } .ds-field__label { font-size: 13px; font-weight: 600; color: #1E1B16; } .ds-field__input { min-height: 52px; padding: 10px 14px; border: 1px solid #8A8170; border-radius: 8px; background: #FFFFFF; color: #1E1B16; font: inherit; font-size: 15px; transition: border-color .15s, box-shadow .15s; } .ds-field__input::placeholder { color: #645C4E; } .ds-field__input:hover { border-color: #645C4E; } .ds-field__input:focus-visible { outline: none; border-color: #1E1B16; box-shadow: inset 0 0 0 1px #1E1B16; }"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Wordmark, everyday links with an ink underline on the current page, and Sign out.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav__brand\">iFind <b>QCU</b></span><div class=\"ds-nav__links\"><a class=\"ds-nav__link\" aria-current=\"page\" href=\"#\">Home</a><a class=\"ds-nav__link\" href=\"#\">Browse</a><a class=\"ds-nav__link\" href=\"#\">Report</a><a class=\"ds-nav__link\" href=\"#\">My items</a><a class=\"ds-nav__link\" href=\"#\">Inbox <span class=\"ds-nav__badge\">2</span></a></div><button class=\"ds-nav__out\">Sign out</button></nav>",
+      "css": ".ds-nav { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 0 20px; background: rgba(250,247,240,.86); box-shadow: 0 1px 0 #EDE7D9; } .ds-nav__brand { font-weight: 600; font-size: 17px; color: #1E1B16; } .ds-nav__brand b { font-weight: 800; color: #1E1B16; } .ds-nav__links { display: flex; gap: 2px; margin: 0 auto; } .ds-nav__link { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; color: #645C4E; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 100px; transition: color .15s, background-color .15s; } .ds-nav__link:hover { color: #1E1B16; background: #F3EEE2; } .ds-nav__link[aria-current=\"page\"] { color: #1E1B16; border-radius: 0; box-shadow: inset 0 -2px 0 #1E1B16; background: transparent; } .ds-nav__link:focus-visible { outline: none; box-shadow: 0 0 0 2px #1E1B16; } .ds-nav__badge { min-width: 18px; padding: 0 5px; border-radius: 100px; background: #1E1B16; color: #FAF7F0; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; } .ds-nav__out { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #FFFFFF; color: #1E1B16; box-shadow: inset 0 0 0 1px #1E1B16; font-size: 13px; font-weight: 500; cursor: pointer; } .ds-nav__out:hover { background: #F3EEE2; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Floating pill with a status dot, using the product status words.",
+      "html": "<span class=\"ds-chip ds-chip--ok\">In custody</span> <span class=\"ds-chip ds-chip--good\">Ready for pickup</span> <span class=\"ds-chip ds-chip--wait\">Claim in review</span> <span class=\"ds-chip ds-chip--bad\">Still looking</span>",
+      "css": ".ds-chip { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 100px; background: #FFFFFF; color: #1E1B16; font-size: 12px; font-weight: 600; box-shadow: 0 0 0 1px rgba(30,27,22,.03), 0 2px 6px rgba(30,27,22,.05), 0 4px 8px rgba(30,27,22,.10); } .ds-chip::before { content: \"\"; width: 6px; height: 6px; border-radius: 50%; background: #645C4E; } .ds-chip--ok::before { background: #645C4E; } .ds-chip--good::before { background: #1F7A3A; } .ds-chip--wait::before { background: #8A5A00; } .ds-chip--bad::before { background: #B3261E; }"
+    },
+    {
+      "name": "Item Tag",
+      "kind": "card",
+      "refersTo": "item-tag",
+      "description": "Signature luggage-tag card: notched edge, punched hole, swings from the hole on hover.",
+      "html": "<button class=\"ds-tag\"><span class=\"ds-tag__thumb\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7.5 3h9l-1.4 18H8.9zM8.1 8h7.8\"/></svg></span><span class=\"ds-tag__name\">Green stainless tumbler</span><span class=\"ds-tag__ref\"><b>F-0005</b> · Tumblers and bottles</span><span class=\"ds-tag__where\">Found in Belmonte · 2 days ago</span><span class=\"ds-tag__chip\">May be your Green tumbler</span></button>",
+      "css": ".ds-tag { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 4px 15px; align-items: start; width: 280px; min-height: 140px; padding: 20px 14px 18px 40px; border: 0; text-align: left; color: #645C4E; background: linear-gradient(135deg, #EFE3C6 0%, #EFE3C6 30%, #D9B97A 100%); clip-path: polygon(22px 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px), 0 22px); transform-origin: 19px 50%; transition: transform 590ms cubic-bezier(.2,.9,.3,1), background-color .18s; cursor: pointer; } .ds-tag::before { content: \"\"; position: absolute; left: 13px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 3px #C9AE76; } .ds-tag:hover { transform: rotate(-1.5deg); background: #E8D9B5; } .ds-tag:active { transform: rotate(-1.5deg) scale(.98); transition-duration: 120ms; } .ds-tag:focus-visible { outline: 2px solid #1E1B16; outline-offset: -4px; } .ds-tag__thumb { grid-row: span 2; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 15px; background: #FFFFFF; color: #645C4E; } .ds-tag__ref { font-size: 12px; font-weight: 500; } .ds-tag__ref b { font-weight: 600; color: #1E1B16; } .ds-tag__name { font-size: 16px; font-weight: 600; line-height: 1.25; color: #1E1B16; } .ds-tag__where { grid-column: 1 / -1; margin-top: 10px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-tag__chip { grid-column: 1 / -1; justify-self: start; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 100px; background: #FFFFFF; color: #1E1B16; font-size: 12px; font-weight: 600; box-shadow: 0 0 0 1px rgba(30,27,22,.03), 0 2px 6px rgba(30,27,22,.05), 0 4px 8px rgba(30,27,22,.10); } .ds-tag__chip::before { content: \"\"; width: 6px; height: 6px; border-radius: 50%; background: #8A5A00; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Resting panel: white on white, separated by a hairline, no shadow.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card__title\">Your items</h3><div class=\"ds-card__row\"><span><b>USB flash drive</b><small>Your claim</small></span><span class=\"ds-card__badge\">Being checked</span></div></section>",
+      "css": ".ds-card { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; max-width: 420px; padding: 24px; border-radius: 14px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E3DCCB; color: #1E1B16; } .ds-card__title { margin: 0 0 12px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; } .ds-card__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #EDE7D9; } .ds-card__row span { display: grid; gap: 2px; } .ds-card__row b { font-weight: 600; font-size: 15px; } .ds-card__row small { color: #645C4E; font-size: 13px; } .ds-card__badge { padding: 3px 8px; border-radius: 4px; background: #FAF0DA; color: #8A5A00; font-size: 12px; font-weight: 600; }"
+    },
+    {
+      "name": "Toast",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Pill confirmation that rises from the bottom centre and leaves the same way.",
+      "html": "<div class=\"ds-toast\" role=\"status\">Claim sent. We will let you know.</div>",
+      "css": ".ds-toast { font-family: Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 100px; background: #1E1B16; color: #FFFFFF; font-size: 14px; font-weight: 500; box-shadow: 0 0 0 1px rgba(30,27,22,.03), 0 2px 6px rgba(30,27,22,.05), 0 4px 8px rgba(30,27,22,.10); } .ds-toast::before { content: \"\"; width: 8px; height: 8px; border-radius: 50%; background: #5FD38A; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Found Shelf",
+    "overview": "iFind lays found things out like a well-kept shelf in the Lost and Found office: each item sits on its own soft surface, tagged, easy to scan, and in order. The system borrows the warmth of a marketplace (rounded cards, a pill search bar, one clear action colour) but serves a workflow. Behind every friendly card is a custody record, a storage bin and a retention deadline, so the order has to show. It should feel soft and dependable: rounded, quiet and reassuring, with nothing shouting except the one action a person came to take.\n\nThe palette, Manila & Ballpoint, comes from the objects on that shelf. Found items wear manila, the card stock of a luggage tag. Actions are written in ballpoint blue, the pen on the office logbook. A stamp red is kept for the only two final \"no\" outcomes. It ships in two composed themes: Office Desk (warm paper, white cards, near-black ink) and Night Desk (warm charcoal with softened ink, not navy). Manila stays lit manila with dark ink in both, so the brand reads the same at noon and at night. A sun/moon toggle switches themes. By default the page follows the device setting, and it cross-fades on change instead of flashing.\n\nDensity is moderate. Item grids sit close together (16px gaps) so a phone shows several tags per scroll, while page bands get room to breathe (40px). Motion is physical and calm: critically damped springs, press-down feedback, and a modal that grows out of the card that opened it.",
+    "keyCharacteristics": [
+      "The luggage tag is the brand. Its manila card stock colours found items and the few feature moments.",
+      "Ballpoint blue is the only action colour, so an action can never be mistaken for an alert.",
+      "Status colours have one meaning each: green is good news, amber is waiting, red is a final no, and normal states are neutral.",
+      "Cards sit white-on-paper (or charcoal-on-charcoal), separated by hairlines rather than shadows.",
+      "Modest type weights. Headlines sit at 28px/700, not poster sizes.",
+      "Springs with no overshoot. Everything can be grabbed and reversed mid-motion."
+    ],
+    "rules": [
+      {
+        "name": "The Manila Is the Brand Rule",
+        "body": "Manila belongs to tags and to the moments when something here is yours or needs you first. It is never a page or section background, and it always carries dark Manila Ink, in both themes.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Voice Rule",
+        "body": "Ballpoint is the only filled action colour. Unread counts are ink, not Ballpoint, because a count is information, not an action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means No Rule",
+        "body": "Stamp red marks only \"Not approved\", \"Disposed\" and form errors (a field that needs fixing), always with an icon or text. A normal state (\"Still looking\", \"In custody\") is never red, an action is never red-filled, and a required marker is Ballpoint, not red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status-Is-Text Rule",
+        "body": "Status colour lives in text and small dots on tinted chips. Never fill a card or button with a status colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Not-By-Colour-Alone Rule",
+        "body": "Wherever colour encodes data, a second cue carries it too. In Stats, Lost is hatched and Found is solid.",
+        "section": "colors"
+      },
+      {
+        "name": "The Modest Headline Rule",
+        "body": "No text exceeds 48px. Content and cards carry the hierarchy; type stays calm.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Tracking Rule",
+        "body": "Letter-spacing stays at 0 except the two largest roles (-0.02em). Never add positive tracking or uppercase labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Dense Shelf Rule",
+        "body": "Item grids stay tight (16px gaps) so several tags show per scroll. Breathing room belongs between sections, not between items.",
+        "section": "layout"
+      },
+      {
+        "name": "The Float-Means-Float Rule",
+        "body": "A shadow means the thing is above the page: menus, toasts, the search bar, hovered cards. Cards resting on the shelf get a hairline, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Ballpoint the only filled action colour, in both themes.",
+      "Do use Manila for tags and for the moments when something is the viewer's or needs them first, always with Manila Ink on it.",
+      "Do colour statuses by meaning: green good news, amber waiting, red only Not approved and Disposed, neutral for normal states.",
+      "Do give data a second cue besides colour (hatched Lost, solid Found).",
+      "Do keep field and control edges at 3:1 or better, and text at 4.5:1 (3:1 for large text).",
+      "Do separate resting cards with a 1px hairline, and save the lift shadow for things that float.",
+      "Do keep item grids at 16px gaps and section spacing at 40px.",
+      "Do use the exact status words from the product (\"Still looking\", \"Being checked\", \"Ready for pickup\") on chips and badges.",
+      "Do give every tappable element press feedback (a scale to 96–98%) on pointer-down.",
+      "Do animate with critically damped springs, and start any interrupted animation from where it currently is on screen.",
+      "Do support both themes for every new component by using the role tokens (canvas, surface, ink, accent, the status colours), not raw hex."
+    ],
+    "donts": [
+      "Don't fill buttons, badges or unread counts with red, or colour a normal state red.",
+      "Don't use Manila as a page or section background, or put white text on it.",
+      "Don't bring back gradients beyond the single manila feature gradient.",
+      "Don't set any text above 48px, or add positive letter-spacing or uppercase labels.",
+      "Don't fill cards or buttons with status colours. Status lives in text, dots and pale tints.",
+      "Don't add drop shadows to cards resting on the page.",
+      "Don't put borders or shadows on the luggage tag. Its clip-path cuts them off. Separate it by fill.",
+      "Don't introduce a second font family. Inter carries every role."
+    ]
+  }
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="iFind QCU: the centralized lost and found system of Quezon City University.">
+  <title>iFind QCU | Lost and Found</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap">
+
+  <!-- External stylesheet and script -->
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+  <script src="js/demo-data.js" defer></script>
+</head>
+<body>
+
+  <!-- ============ SIGN-IN ============ -->
+  <div id="login-screen" class="login" hidden>
+    <section class="login__art">
+      <div class="big-tag" aria-hidden="true">
+        <span class="big-tag__hole"></span>
+        <p class="big-tag__ref">iFind QCU</p>
+        <p class="big-tag__title">Lost something on campus?</p>
+        <p class="big-tag__sub">Find it, report it, get it back.</p>
+        <span class="stamp stamp--in_custody big-tag__stamp">Found</span>
+      </div>
+
+      <div class="about">
+        <h2 class="about__title">About iFind QCU</h2>
+        <p>The lost and found for Quezon City University. Everything turned in on campus is logged here, so students and staff can find their things faster.</p>
+        <ul class="about__list">
+          <li><b>Search</b> items turned in to the Lost and Found office</li>
+          <li><b>Report</b> something you lost or found on campus</li>
+          <li><b>Claim</b> your item, then pick it up with your school ID</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="login__panel">
+      <div class="brand brand--dark">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.6"/></svg>
+        <span>iFind <strong>QCU</strong></span>
+      </div>
+
+      <h1 class="login__heading">Sign in or sign up</h1>
+      <p class="login__lead">Use your <b>@qcu.edu.ph</b> account.</p>
+
+      <form id="login-form" class="stack" novalidate>
+        <label class="field">
+          <span class="field__label">QCU email</span>
+          <input type="email" name="email" autocomplete="email" placeholder="yourname@qcu.edu.ph" required>
+        </label>
+        <p class="field__error" id="login-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn--microsoft">
+          <svg viewBox="0 0 21 21" aria-hidden="true" class="ms-logo">
+            <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+            <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+            <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+            <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+          </svg>
+          Sign in with Microsoft
+        </button>
+      </form>
+
+      <p class="login__note">New here? Signing in for the first time creates your iFind account.</p>
+
+      <div class="demo-accounts">
+        <p class="demo-accounts__title">Or try a demo account</p>
+        <div class="demo-accounts__list" id="demo-accounts"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ APP SHELL ============ -->
+  <div id="app" class="shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.6"/></svg>
+        <span>iFind <strong>QCU</strong></span>
+      </div>
+
+      <nav id="nav" class="nav" aria-label="Main"></nav>
+
+      <div class="sidebar__foot">
+        <details class="dev-tools">
+          <summary>Testing tools</summary>
+          <label class="switch">
+            <input type="checkbox" id="simulate-offline">
+            <span class="switch__track" aria-hidden="true"></span>
+            <span>Pretend I'm offline</span>
+          </label>
+        </details>
+        <div class="user-chip" id="user-chip"></div>
+        <button type="button" class="btn btn--ghost-light btn--block" data-action="sign-out">Sign out</button>
+      </div>
+    </aside>
+    <div class="scrim" data-action="close-menu"></div>
+
+    <div class="main-col">
+      <header class="topbar">
+        <button type="button" class="icon-btn menu-btn" data-action="open-menu" aria-label="Open menu" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <h1 id="page-title" class="topbar__title">Home</h1>
+        <span id="conn-pill" class="pill pill--online" role="status">Online</span>
+        <a href="#/inbox" class="icon-btn bell" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg>
+          <span id="bell-count" class="bell__count" hidden>0</span>
+        </a>
+      </header>
+
+      <div id="offline-banner" class="banner" hidden>
+        You're offline. New reports will send when you reconnect.
+      </div>
+
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+
+    <nav id="tabbar" class="tabbar" aria-label="Quick links"></nav>
+  </div>
+
+  <!-- ============ MODAL & TOASTS ============ -->
+  <dialog id="modal" class="modal" aria-labelledby="modal-title">
+    <div class="modal__inner" id="modal-body"></div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <noscript>iFind QCU needs JavaScript turned on.</noscript>
+</body>
+</html>

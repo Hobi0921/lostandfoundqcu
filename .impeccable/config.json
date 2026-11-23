@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "organic-clip-path",
+        "value": "*",
+        "files": [
+          "css/airbnb.css"
+        ],
+        "createdAt": "2026-10-27T10:57:13.421Z",
+        "reason": "Claude, polish pass: the two 15-vertex polygons are focus rings tracing the luggage tag's geometric notch (even-odd ring), not an organic contour"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-10-27T12:53:46.277Z",
+        "reason": "Claude, colorize pass: the hatched Lost bar in Stats is data encoding (pattern so Lost vs Found never relies on colour), not decoration"
+      },
+      {
+        "rule": "organic-clip-path",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-10-27T12:53:46.687Z",
+        "reason": "Claude, polish pass: the two 15-vertex polygons are the even-odd focus rings tracing the luggage tag notch; the detector attributes linked-CSS findings to index.html, so the css/airbnb.css-scoped ignore never matched"
+      }
+    ]
+  }
+}

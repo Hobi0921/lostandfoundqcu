@@ -1,0 +1,758 @@
+/* ==========================================================
+   iFind QCU | airbnb.css
+   Component design for BOTH themes (Airbnb-derived shapes: modest type
+   weights, 8px buttons, a pill search bar ending in an action orb, cards
+   split by hairlines, underlined tabs, a single shadow tier) wearing the
+   "Manila & Ballpoint" palette from DESIGN.md:
+
+   - light "Office Desk": warm paper, white cards, near-black ink
+   - dark  "Night Desk":  warm charcoal, never navy
+   - both: ballpoint blue for actions, links and focus; manila (the
+     luggage tag's card stock) for tags and the few feature moments;
+     stamp red only for "Not approved" and "Disposed"
+
+   Base layout and motion come from style.css. Every colour below is a
+   token, so each palette lives in one place.
+   ========================================================== */
+
+/* ---------- Shared design tokens ---------- */
+:root[data-theme] {
+  --font-display: var(--font);
+  --card-edge: inset 0 0 0 1px var(--hairline);
+
+  /* Manila: the tag's card stock. It is the brand surface in BOTH themes
+     and always carries dark ink, so it reads the same at noon and at night. */
+  --manila: #EFE3C6;
+  --manila-deep: #D9B97A;
+  --manila-ring: #C9AE76;
+  --manila-ink: #1E1B16;
+  --manila-muted: #4A4236;
+  --feature-gradient: linear-gradient(135deg, var(--manila) 0%, var(--manila) 30%, var(--manila-deep) 100%);
+  --feature-gradient-hover: linear-gradient(135deg, #EADBB8 0%, #EADBB8 30%, #CFAB66 100%);
+}
+
+/* ---------- Light palette: "Office Desk" ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #FAF7F0;       /* warm paper */
+  --paper: #FAF7F0;
+  --surface: #FFFFFF;      /* cards are white sheets on the paper */
+  --surface-2: #F3EEE2;    /* raised / soft fill */
+  --surface-3: #EAE3D3;    /* pressed, neutral chips, tracks */
+  --hairline: #E3DCCB;
+  --hairline-soft: #EDE7D9;
+  --border-strong: #8A8170; /* field edges: 3.85:1 on white, 3.6:1 on paper */
+
+  --ink: #1E1B16;          /* 16:1 on paper */
+  --ink-body: #3A342B;
+  --ink-muted: #645C4E;    /* 6.2:1 on paper, 5.2:1 on manila */
+  --on-primary: #FFFFFF;
+
+  /* Ballpoint: the one action colour. It can never be mistaken for an alert. */
+  --accent: #2340C8;       /* white label 7.96:1 */
+  --accent-active: #1A31A0;
+  --accent-disabled: #D3D9F2;
+  --on-accent: #FFFFFF;
+  --on-accent-disabled: #3F4A80;
+  --accent-soft: #E6EAFB;
+  --accent-soft-ink: #1A31A0;
+  --brand-accent: #D9480F; /* the tag's string: logo mark only, never text */
+
+  --feature-tag: var(--feature-gradient);
+  --feature-tile: var(--feature-gradient);
+  --feature-tile-hover: var(--feature-gradient-hover);
+  --hero-bg: var(--surface-2);
+  --hero-muted: var(--ink-muted);
+  --search-bg: #FFFFFF;
+  --choice-bg: #FFFFFF;
+  --input-bg: #FFFFFF;
+  --seg-track: var(--surface-3);
+  --seg-thumb: #FFFFFF;
+  --switch-on: var(--accent);
+  --strong-hover: #000000;
+
+  --link: var(--accent);
+  --blue: var(--accent);   /* focus and selection */
+  --blue-ring: rgba(35, 64, 200, .16);
+
+  /* Status: text and dots on pale tints. Red means a final "no" only. */
+  --green: #1F7A3A;
+  --red: #B3261E;
+  --amber: #8A5A00;
+  --neutral: var(--ink-muted);
+  --warn-bg: #FAF0DA;
+  --warn-ink: #6E4800;
+  --warn-edge: #E5C98C;
+  --danger-tint: #FBE8E5;
+  --badge-green-bg: #E6F2E8;
+  --badge-red-bg: #FBE8E5;
+  --badge-amber-bg: #FAF0DA;
+  --badge-neutral-bg: var(--surface-3);
+  --num-dim: var(--ink);
+
+  /* Item tags: found items wear manila; lost reports are plain paper */
+  --tag-found: var(--manila);
+  --tag-found-hover: #E8D9B5;
+  --tag-hole: var(--canvas);
+  --tag-ring: var(--manila-ring);
+  --tag-lost: var(--surface-2);
+  --tag-lost-hover: #ECE5D5;
+  --tag-lost-ring: #D8CFBC;
+  --thumb-bg: #FFFDF7;
+
+  --toast-bg: var(--ink);
+  --toast-ink: var(--canvas);
+  --toast-ok: #5FD38A;
+  --toast-bad: #FF8A80;
+  --toast-wait: #F2B544;
+  --scrim: rgba(30, 27, 22, .5);
+  --modal-shadow: 0 8px 28px rgba(30, 27, 22, .26);
+  --tabbar-bg: rgba(250, 247, 240, .9);
+
+  --focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
+  /* The system's single shadow tier, tinted warm */
+  --lift: 0 0 0 1px rgba(30, 27, 22, .03), 0 2px 6px rgba(30, 27, 22, .05), 0 4px 8px rgba(30, 27, 22, .10);
+
+  --material: rgba(250, 247, 240, .86);
+  --material-blur: blur(20px) saturate(160%);
+}
+
+/* ---------- Dark palette: "Night Desk" ----------
+   Warm charcoal, composed for long sessions: softened ink (not pure
+   white), raised surfaces step up in warmth, and manila stays manila. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #13110E;
+  --paper: #13110E;
+  --surface: #1C1915;
+  --surface-2: #26221C;
+  --surface-3: #302B24;
+  --hairline: #36302A;
+  --hairline-soft: #2A2520;
+  --border-strong: #746B5B; /* 3.3:1 on cards, 3.6:1 on the input well */
+
+  --ink: #F4EFE5;
+  --ink-body: #DCD4C4;
+  --ink-muted: #B0A693;
+  --on-primary: #0D1433;
+
+  --accent: #9DB0FF;       /* label 8.66:1 */
+  --accent-active: #B9C7FF;
+  --accent-disabled: #2E3248;
+  --on-accent: #0D1433;
+  --on-accent-disabled: #A6ACCB;
+  --accent-soft: #2A2D3B;
+  --accent-soft-ink: #C3CFFF;
+  --brand-accent: #F07A3E;
+
+  --feature-tag: var(--feature-gradient);
+  --feature-tile: var(--feature-gradient);
+  --feature-tile-hover: var(--feature-gradient-hover);
+  --hero-bg: var(--surface-2);
+  --hero-muted: var(--ink-muted);
+  --search-bg: var(--surface);
+  --choice-bg: var(--surface);
+  --input-bg: var(--canvas);
+  --seg-track: var(--canvas);
+  --seg-thumb: var(--surface-3);
+  --switch-on: var(--accent);
+  --strong-hover: #FFFFFF;
+
+  --link: var(--accent);
+  --blue: var(--accent);
+  --blue-ring: rgba(157, 176, 255, .22);
+
+  --green: #5FD38A;
+  --red: #FF8A80;
+  --amber: #F2B544;
+  --neutral: var(--ink-muted);
+  --warn-bg: rgba(242, 181, 68, .12);
+  --warn-ink: #F2B544;
+  --warn-edge: rgba(242, 181, 68, .35);
+  --danger-tint: rgba(255, 138, 128, .12);
+  --badge-green-bg: rgba(95, 211, 138, .14);
+  --badge-red-bg: rgba(255, 138, 128, .14);
+  --badge-amber-bg: rgba(242, 181, 68, .14);
+  --badge-neutral-bg: var(--surface-3);
+  --num-dim: var(--ink);
+
+  --tag-found: #2B261D;    /* manila at night: the same stock, unlit */
+  --tag-found-hover: #332D23;
+  --tag-hole: var(--canvas);
+  --tag-ring: var(--manila-deep);
+  --tag-lost: #201D18;
+  --tag-lost-hover: #28241E;
+  --tag-lost-ring: #4A4237;
+  --thumb-bg: #3A332A;
+
+  --toast-bg: var(--surface-3);
+  --toast-ink: var(--ink);
+  --toast-ok: var(--green);
+  --toast-bad: var(--red);
+  --toast-wait: var(--amber);
+  --scrim: rgba(10, 9, 7, .66);
+  --modal-shadow: var(--lift);
+  --tabbar-bg: rgba(38, 34, 28, .9);
+
+  --focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
+  --lift: inset 0 .5px 0 rgba(255, 240, 220, .08), 0 10px 30px rgba(0, 0, 0, .45);
+
+  --material: rgba(19, 17, 14, .78);
+  --material-blur: blur(20px) saturate(140%);
+}
+
+/* ---------- Manila surfaces: a light island in both themes ----------
+   Tags that may be yours, the sign-in tag, the first due task and the
+   match note are lit manila with dark ink, so text and chips on them
+   re-map to light values whatever the page theme. */
+[data-theme] :is(.big-tag, .tile--due:first-child, .tag--match, .mini-tag, .note--match) {
+  --ink: var(--manila-ink);
+  --ink-body: var(--manila-ink);
+  --ink-muted: var(--manila-muted);
+  --surface: #FFFDF7;
+  --surface-2: #F7F0DF;
+  --surface-3: #EADCBC;
+  --hairline: #CDBB92;
+  --accent: #2340C8;
+  --blue: #2340C8;
+  --on-accent: #FFFFFF;
+  --green: #1F7A3A;
+  --red: #B3261E;
+  --amber: #8A5A00;
+  --neutral: var(--manila-muted);
+  --tag-ring: var(--manila-ring);
+  --thumb-bg: #FFFDF7;
+  --lift: 0 0 0 1px rgba(30, 27, 22, .04), 0 2px 6px rgba(30, 27, 22, .08);
+  color: var(--manila-ink);
+}
+
+/* ---------- Base type: modest weights, no poster tracking ---------- */
+[data-theme] body {
+  color: var(--ink);
+  letter-spacing: 0;
+  line-height: 1.5;
+  font-feature-settings: "tnum";
+}
+[data-theme] h1, [data-theme] h2, [data-theme] h3 { letter-spacing: 0; }
+[data-theme] h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+[data-theme] h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+[data-theme] a { color: var(--link); }
+[data-theme] a:not([class]) { text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
+[data-theme] ::selection { background: var(--blue-ring); }
+
+/* ---------- Sign-in ---------- */
+[data-theme] .about__title { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+[data-theme] .about p { color: var(--ink-muted); }
+[data-theme] .about__list li { background: var(--surface-2); color: var(--ink-muted); }
+[data-theme] .about__list b { font-weight: 600; }
+/* The tag is the page's one loud moment */
+[data-theme] .big-tag { background: var(--feature-tag); }
+[data-theme] .big-tag__title { color: var(--manila-ink); }
+[data-theme] .big-tag__sub { color: var(--manila-muted); }
+[data-theme] .big-tag__hole { background: var(--tag-hole); box-shadow: 0 0 0 5px var(--manila-ring); }
+[data-theme] .big-tag__ref { color: var(--manila-muted); font-weight: 600; }
+[data-theme] .big-tag__title { font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+[data-theme] .big-tag .stamp { background: var(--surface); color: var(--ink); box-shadow: var(--lift); }
+[data-theme] .login__panel { border-radius: var(--r-xl); box-shadow: var(--card-edge), var(--lift); }
+[data-theme] .login__heading { font-size: 1.75rem; font-weight: 700; letter-spacing: 0; }
+[data-theme] .demo-accounts__list { gap: 0; border-radius: 14px; box-shadow: var(--card-edge); overflow: hidden; }
+[data-theme] .demo-account { background: var(--surface); border-radius: 0; box-shadow: inset 0 -1px 0 var(--hairline-soft); }
+[data-theme] .demo-account:last-child { box-shadow: none; }
+[data-theme] .demo-account b { font-weight: 600; }
+[data-theme] .demo-account:active { background: var(--surface-2); }
+
+/* ---------- Shell ---------- */
+[data-theme] .brand { letter-spacing: -0.01em; font-weight: 600; }
+[data-theme] .brand strong { font-weight: 800; color: var(--ink); }
+[data-theme] .brand__mark { fill: var(--brand-accent); }
+[data-theme] .brand__mark circle { fill: var(--canvas); }
+[data-theme] .nav__link { color: var(--ink-muted); font-weight: 600; }
+[data-theme] .nav__link[aria-current="page"] { background: var(--surface-2); color: var(--ink); }
+[data-theme] .nav__link:active { background: var(--surface-3); }
+[data-theme] .nav__badge { background: var(--ink); color: var(--canvas); }
+[data-theme] .user-chip { background: var(--surface-2); }
+[data-theme] .switch__track { background: var(--border-strong); }
+[data-theme] .switch input:checked + .switch__track { background: var(--switch-on); }
+
+/* Page titles: Airbnb trusts content over typographic muscle */
+[data-theme] .topbar__title { font-size: 1.75rem; font-weight: 700; line-height: 1.25; letter-spacing: 0; }
+[data-theme] .icon-btn { background: var(--surface); color: var(--ink); box-shadow: var(--card-edge); }
+[data-theme] .icon-btn:active { background: var(--surface-2); }
+[data-theme] .bell__count { background: var(--ink); color: var(--canvas); box-shadow: 0 0 0 2px var(--canvas); }
+[data-theme] .banner { background: var(--warn-bg); color: var(--warn-ink); }
+
+/* ---------- Buttons: accent primary at 8px; outlined secondary ---------- */
+[data-theme] .btn {
+  min-height: 48px; padding: 0 24px;
+  border-radius: 8px;
+  font-size: 1rem; letter-spacing: 0;
+  background: var(--accent); color: var(--on-accent);
+}
+[data-theme] .btn:active:not(:disabled) { background: var(--accent-active); }
+[data-theme] .btn:disabled { opacity: 1; background: var(--accent-disabled); color: var(--on-accent-disabled); }
+[data-theme] .btn--secondary,
+[data-theme] .btn--ghost-light,
+[data-theme] .btn--microsoft { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+[data-theme] .btn--secondary:active:not(:disabled),
+[data-theme] .btn--ghost-light:active:not(:disabled),
+[data-theme] .btn--microsoft:active:not(:disabled) { background: var(--surface-2); }
+[data-theme] .btn--secondary:disabled, [data-theme] .btn--ghost-light:disabled { background: var(--surface); color: var(--ink-muted); box-shadow: inset 0 0 0 1px var(--border-strong); }
+[data-theme] .btn--danger { background: var(--surface); color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+[data-theme] .btn--danger:active:not(:disabled) { background: var(--danger-tint); }
+[data-theme] .btn--success { background: var(--ink); color: var(--canvas); }
+[data-theme] .btn--success:active:not(:disabled) { background: var(--strong-hover); }
+[data-theme] .btn--small { min-height: 36px; padding: 0 16px; font-size: .875rem; }
+[data-theme] .btn.is-busy::after { border-color: color-mix(in srgb, var(--on-accent) 35%, transparent); border-top-color: var(--on-accent); }
+[data-theme] .btn--secondary.is-busy::after, [data-theme] .btn--danger.is-busy::after,
+[data-theme] .btn--ghost-light.is-busy::after, [data-theme] .btn--microsoft.is-busy::after { border-color: var(--hairline); border-top-color: var(--ink); }
+
+/* ---------- Fields: hairline outline, focus = 2px ink (no glow) ---------- */
+[data-theme] input[type="text"], [data-theme] input[type="email"], [data-theme] input[type="number"],
+[data-theme] input[type="date"], [data-theme] input[type="search"], [data-theme] select,
+[data-theme] textarea,
+[data-theme] .panel input[type="text"], [data-theme] .panel input[type="email"], [data-theme] .panel input[type="number"],
+[data-theme] .panel input[type="date"], [data-theme] .panel input[type="search"], [data-theme] .panel select,
+[data-theme] .panel textarea, [data-theme] .modal input[type="text"], [data-theme] .modal input[type="email"],
+[data-theme] .modal input[type="number"], [data-theme] .modal input[type="date"], [data-theme] .modal select,
+[data-theme] .modal textarea {
+  min-height: 52px;
+  background: var(--input-bg);
+  border-color: var(--border-strong);
+  border-radius: 8px;
+  color: var(--ink);
+}
+[data-theme] textarea { min-height: 104px; }
+[data-theme] input:focus-visible, [data-theme] select:focus-visible, [data-theme] textarea:focus-visible {
+  border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); border-radius: 8px;
+}
+[data-theme] input::placeholder, [data-theme] textarea::placeholder { color: var(--ink-muted); }
+[data-theme] .field__label { font-weight: 600; }
+[data-theme] input[type="file"]::file-selector-button { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); border-radius: 8px; }
+
+/* ---------- Form validation ----------
+   Errors are stamp red (the "no" colour) with an icon, so they never rely
+   on colour alone. Required markers are Ballpoint: required isn't wrong. */
+[data-theme] .req { margin-left: 3px; color: var(--accent); font-weight: 700; }
+[data-theme] .form-note { margin: 0; color: var(--ink-muted); }
+[data-theme] .field__error {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin: 2px 0 0;
+  color: var(--red); font-size: var(--step--1); font-weight: 600; line-height: 1.35;
+}
+[data-theme] .field__error-icon {
+  flex-shrink: 0; width: 16px; height: 16px; margin-top: 1px;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+}
+[data-theme] .check + .field__error { margin-top: -6px; padding-left: 28px; }
+[data-theme] :is(input, select, textarea)[aria-invalid="true"],
+[data-theme] .panel :is(input, select, textarea)[aria-invalid="true"],
+[data-theme] .modal :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+@media (max-width: 600px) {
+  /* 16px or larger, or iOS Safari zooms the page when a field gets focus */
+  [data-theme] :is(input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="search"], select, textarea) { font-size: 1rem; }
+}
+[data-theme] .sigpad[aria-invalid="true"] { border-style: solid; border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+[data-theme] .check input[aria-invalid="true"] { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* Error summary: one place that lists everything, each item jumps to its field */
+[data-theme] .form-errors {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--danger-tint);
+  box-shadow: inset 0 0 0 1px var(--red);
+  color: var(--ink);
+}
+[data-theme] .form-errors:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--red), var(--focus); }
+[data-theme] .form-errors__title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-weight: 700; color: var(--ink); }
+[data-theme] .form-errors__title .field__error-icon { color: var(--red); margin-top: 0; }
+[data-theme] .form-errors ul { margin: 0; padding-left: 24px; display: grid; gap: 2px; }
+[data-theme] .form-errors__link {
+  display: block; /* the bullet lines up with the first line when a message wraps */
+  font: inherit; font-weight: 600; text-align: left;
+  padding: 2px 0; border: 0; background: none; cursor: pointer;
+  color: var(--red); text-decoration: underline; text-underline-offset: 2px;
+}
+[data-theme] .form-errors__link:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
+
+[data-theme] .segmented { background: var(--seg-track); border-color: transparent; }
+[data-theme] .segmented span { color: var(--ink-muted); }
+[data-theme] .segmented input:checked + span { background: var(--seg-thumb); color: var(--ink); box-shadow: var(--lift); }
+
+[data-theme] .pill { background: var(--surface); box-shadow: var(--card-edge); }
+[data-theme] .badge { background: var(--badge-neutral-bg); color: var(--ink); font-weight: 600; }
+[data-theme] .badge--green { background: var(--badge-green-bg); color: var(--green); }
+[data-theme] .badge--red { background: var(--badge-red-bg); color: var(--red); }
+[data-theme] .badge--amber { background: var(--badge-amber-bg); color: var(--amber); }
+
+/* ---------- Item tags: soft-surface fills ----------
+   (A hairline or drop shadow can't follow the notched clip-path, since
+   filters are clipped too, so tags separate from the page by fill.) */
+[data-theme] .tag { background: var(--tag-found); color: var(--ink-muted); }
+[data-theme] .tag::before { background: var(--tag-hole); box-shadow: 0 0 0 3px var(--tag-ring); }
+[data-theme] .tag--lost { background: var(--tag-lost); }
+[data-theme] .tag--lost::before { box-shadow: 0 0 0 3px var(--tag-lost-ring); }
+[data-theme] .tag__thumb { background: var(--thumb-bg); color: var(--ink-muted); }
+[data-theme] .tag--lost .tag__thumb { background: var(--thumb-bg); }
+[data-theme] .tag__name { font-size: 1rem; font-weight: 600; line-height: 1.25; letter-spacing: 0; }
+[data-theme] .tag__ref { color: var(--ink-muted); }
+[data-theme] .tag__code { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+[data-theme] .tag__thumb svg { width: 28px; height: 28px; stroke-linecap: round; stroke-linejoin: round; }
+/* Name and reference sit beside the icon; the where-and-when line takes the
+   full width so it stays on one line ("Found in Belmonte · 2 days ago") */
+[data-theme] .tag__thumb { grid-row: span 2; }
+[data-theme] .tag { padding-left: 40px; padding-right: 14px; }
+[data-theme] .tag__where {
+  grid-column: 1 / -1; margin-top: 10px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Focus ring that follows the notch. An outline would be cut off by the
+   tag's clip-path, so the ring is its own even-odd polygon: the tag's
+   outline minus the same shape inset by the ring's width. */
+[data-theme] .tag:focus-visible, [data-theme] .mini-tag:focus-visible { outline: none; box-shadow: none; }
+[data-theme] .tag::after, [data-theme] .mini-tag::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--blue); opacity: 0;
+}
+[data-theme] .tag::after {
+  clip-path: polygon(evenodd,
+    22px 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px), 0 22px, 22px 0,
+    23.25px 3px, 3px 23.25px, 3px calc(100% - 23.25px), 23.25px calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 3px, 23.25px 3px);
+}
+[data-theme] .mini-tag::after {
+  clip-path: polygon(evenodd,
+    14px 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px), 0 14px, 14px 0,
+    14.85px 2px, 2px 14.85px, 2px calc(100% - 14.85px), 14.85px calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 2px, 14.85px 2px);
+}
+[data-theme] .tag:focus-visible::after, [data-theme] .mini-tag:focus-visible::after { opacity: 1; }
+
+/* Skip link: first stop for keyboard users, invisible until focused */
+[data-theme] .skip-link {
+  position: fixed; top: 12px; left: 12px; z-index: 200;
+  padding: 10px 16px; border-radius: var(--r-pill);
+  background: var(--ink); color: var(--canvas);
+  font-weight: 600; text-decoration: none;
+  transform: translateY(-150%); opacity: 0;
+  transition: transform var(--spring-dur-fast) var(--spring), opacity .15s;
+}
+[data-theme] .skip-link:focus-visible { transform: none; opacity: 1; box-shadow: var(--focus); }
+/* Status chip = the "guest favorite" floating badge */
+[data-theme] .stamp { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--lift); }
+
+/* ---------- Personal status: matches and the viewer's own claims ----------
+   Amber is the "waiting / possible" voice, so a possible match borrows it:
+   the same hue on the badge, the dot, the matched tag and the mini-tag. */
+:root[data-theme] {
+  --match-fill: var(--feature-gradient);
+  --match-fill-hover: var(--feature-gradient-hover);
+  --match-ring: var(--manila-ring);
+}
+[data-theme] .stamp--match::before { background: var(--amber); }
+/* Personal chips ("Your claim: Being checked", "May be your …") run longer than
+   status words, so the chip gets the tag's full width instead of the text column */
+[data-theme] .tag .stamp { grid-column: 1 / -1; margin-top: 10px; max-width: 100%; }
+[data-theme] .tag--match { background: var(--match-fill); }
+[data-theme] .tag--match::before { box-shadow: 0 0 0 3px var(--match-ring); }
+
+/* A lost report with a possible match: the row, then the found item it links to */
+[data-theme] .match-row { row-gap: 10px; }
+
+/* Your items: status sits under the name, inside the link, not across the row */
+[data-theme] .list__status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
+[data-theme] .list__note--strong { color: var(--ink); font-weight: 600; }
+[data-theme] .your-items .list > li { padding: 14px 0; }
+[data-theme] .your-items--empty { padding-top: 18px; padding-bottom: 20px; }
+[data-theme] .your-items--empty .section-head { margin-bottom: 4px; }
+
+/* Section links are real tap targets (44px tall) even though they read as text */
+[data-theme] .section-head a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+[data-theme] .mini-tag {
+  position: relative;
+  flex: 1 1 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px 10px 34px;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--ink-muted);
+  background: var(--match-fill);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  cursor: pointer;
+  transform-origin: 12px 50%;
+  transition: background-color .15s, transform var(--spring-dur) var(--spring);
+  touch-action: manipulation;
+}
+[data-theme] .mini-tag::before {
+  content: ""; position: absolute; left: 10px; top: 50%;
+  width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: var(--surface); box-shadow: 0 0 0 2px var(--match-ring);
+}
+[data-theme] .mini-tag__name { grid-column: 1; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+[data-theme] .mini-tag__where { grid-column: 1; font-size: var(--step--1); }
+[data-theme] .mini-tag__go { grid-column: 2; grid-row: 1 / span 2; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme] .mini-tag:active { transform: rotate(-1deg) scale(.985); transition-duration: 120ms; }
+
+/* In the item modal */
+[data-theme] .facts__status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+[data-theme] .facts__matches { display: grid; gap: 8px; }
+[data-theme] .note--match { margin-bottom: 20px; background: var(--manila); color: var(--manila-ink); font-size: var(--step-0); }
+[data-theme] .note--match b { color: var(--ink); }
+
+/* ---------- Home hero: the search band ---------- */
+[data-theme] .hero {
+  background: var(--hero-bg);
+  color: var(--ink);
+  border-radius: var(--r-xl);
+  min-height: 0;
+  align-items: center;
+}
+[data-theme] .hero h2 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; max-width: 18ch; color: var(--ink); }
+[data-theme] .hero p { color: var(--hero-muted); }
+/* Pill search bar ending in the action orb */
+[data-theme] .hero-search {
+  padding: 8px;
+  background: var(--search-bg);
+  box-shadow: var(--card-edge), var(--lift);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+[data-theme] .hero-search input { min-height: 48px; background: transparent; border: 0; color: var(--ink); }
+[data-theme] .hero-search input:focus-visible { box-shadow: none; }
+[data-theme] .hero-search input::placeholder { color: var(--ink-muted); }
+[data-theme] .hero-search:focus-within { box-shadow: inset 0 0 0 2px var(--ink), var(--lift); }
+[data-theme] .hero-search .btn { min-height: 48px; border-radius: var(--r-pill); }
+[data-theme] .hero__choice {
+  min-height: 64px;
+  color: var(--ink);
+  background: var(--choice-bg);
+  border-radius: 14px;
+  box-shadow: var(--card-edge);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+[data-theme] .hero__choice::after { background: var(--surface-3); color: var(--ink); }
+[data-theme] .hero__choice:first-child::after { background: var(--accent); color: var(--on-accent); }
+[data-theme] .hero__choice b { font-weight: 600; letter-spacing: 0; }
+[data-theme] .hero__choice:hover { background: var(--choice-bg); text-decoration: none; box-shadow: var(--card-edge), var(--lift); }
+[data-theme] .hero__choice span { color: var(--ink-muted); }
+
+/* Compact band for a return visit: the same search and report paths as a
+   utility row under the student's items, not the page's opening statement */
+[data-theme] .hero--compact { padding: 14px; gap: 10px; border-radius: var(--r-xl); }
+[data-theme] .hero--compact .hero-search { margin-top: 0; max-width: none; }
+[data-theme] .hero--compact .hero__side { grid-template-columns: 1fr 1fr; gap: 8px; }
+[data-theme] .hero--compact .hero__choice { min-height: 64px; padding: 0 8px 0 18px; }
+[data-theme] .hero--compact .hero__choice b { font-size: .9375rem; }
+[data-theme] .hero--compact .hero__choice::after { width: 32px; height: 32px; flex-shrink: 0; }
+@media (max-width: 600px) {
+  /* Keep the search on one row; stacking it would undo the compaction */
+  [data-theme] .hero--compact .hero-search { flex-direction: row; border-radius: var(--r-pill); }
+  [data-theme] .hero--compact .hero-search .btn { width: auto; padding: 0 18px; }
+  [data-theme] .hero--compact .hero__choice { min-height: 56px; padding-left: 14px; }
+}
+
+/* ---------- How pickup works ----------
+   A soft band that closes the page. The steps are numbered because the order
+   is the information: claim, then the office checks, then pickup. */
+[data-theme] .pickup { padding: clamp(20px, 3vw, 28px); border-radius: var(--r-xl); background: var(--surface-2); }
+[data-theme] .pickup h2 { margin-bottom: 16px; }
+[data-theme] .pickup__steps {
+  list-style: none; margin: 0; padding: 0; counter-reset: pickup;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px;
+}
+[data-theme] .pickup__steps li {
+  counter-increment: pickup;
+  position: relative;
+  display: grid; gap: 4px; align-content: start;
+  padding-left: 44px;
+  color: var(--ink-muted);
+}
+[data-theme] .pickup__steps li::before {
+  content: counter(pickup);
+  position: absolute; left: 0; top: -2px;
+  display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface); box-shadow: 0 0 0 3px var(--tag-ring);
+  color: var(--ink); font-weight: 700; font-size: var(--step--1);
+}
+[data-theme] .pickup__steps b { color: var(--ink); font-weight: 600; }
+@media (max-width: 860px) {
+  [data-theme] .pickup__steps { grid-template-columns: 1fr; gap: 18px; }
+}
+
+/* A fact the team still has to fill in (CONFIG.office): never passes as real */
+[data-theme] .placeholder {
+  color: var(--ink);
+  font-style: italic;
+  text-decoration: underline dashed var(--amber);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+/* Item window: one line of "what happens next" beside the action */
+[data-theme] .modal__foot { align-items: center; }
+[data-theme] .modal__hint { flex: 1 1 240px; margin: 0; color: var(--ink-muted); }
+
+/* ---------- Loading skeleton ----------
+   Fades in after 180ms, so fast loads never flash it. */
+[data-theme] .skeleton { display: grid; gap: 40px; opacity: 0; animation: skeleton-in .2s ease-out .18s forwards; }
+[data-theme] .skeleton__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px; }
+[data-theme] .skeleton__block {
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%) 0 0 / 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+[data-theme] .skeleton__block--panel { height: 180px; border-radius: var(--r-xl); }
+[data-theme] .skeleton__block--tag { height: 140px; }
+@keyframes skeleton-in { to { opacity: 1; } }
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme] .skeleton__block { animation: none; }
+}
+
+/* ---------- Cards and blocks: surface cards, hairline separated ---------- */
+[data-theme] .panel,
+[data-theme] .table-wrap,
+[data-theme] .claim-card { background: var(--surface); border-radius: 14px; box-shadow: var(--card-edge); }
+[data-theme] .panel--warn { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-edge); }
+[data-theme] .greeting { font-size: 1.75rem; font-weight: 700; line-height: 1.25; letter-spacing: 0; }
+[data-theme] .fieldset legend { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+[data-theme] .optional { color: var(--ink-muted); }
+
+[data-theme] .tile { background: var(--surface); border-radius: 14px; box-shadow: var(--card-edge); color: var(--ink-muted); }
+[data-theme] .tile__num { font-size: 2.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--num-dim); }
+[data-theme] .tile--due { background: var(--surface); color: var(--ink); }
+[data-theme] .tile--due .tile__num { color: var(--ink); }
+[data-theme] .tile--due:first-child { background: var(--feature-tile); box-shadow: none; }
+[data-theme] .tile--due:first-child .tile__num,
+[data-theme] .tile--due:first-child .tile__label { color: var(--manila-ink); }
+[data-theme] a.tile { text-decoration: none; }
+
+[data-theme] .choice,
+[data-theme] .choice:first-child,
+[data-theme] .choice--found { background: var(--surface); color: var(--ink-muted); box-shadow: var(--card-edge); border-radius: var(--r-xl); text-decoration: none; }
+[data-theme] .choice b { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.01em; }
+[data-theme] .choice__icon { background: var(--surface-3); }
+[data-theme] .choice:first-child .choice__icon { background: var(--accent); color: var(--on-accent); }
+
+[data-theme] .list > li { color: var(--ink-muted); border-bottom-color: var(--hairline-soft); }
+[data-theme] .list__main b { font-weight: 600; }
+[data-theme] .list__link, [data-theme] .pair a, [data-theme] .todo a { text-decoration: none; }
+[data-theme] .list__link:hover b, [data-theme] .pair a:hover b { color: var(--ink); text-decoration: underline; }
+[data-theme] .todo__count { font-weight: 700; letter-spacing: 0; }
+
+[data-theme] .note { background: var(--surface-2); color: var(--ink-body); }
+[data-theme] .note--warn { background: var(--warn-bg); color: var(--warn-ink); }
+[data-theme] .empty { background: var(--surface-2); }
+[data-theme] .empty b { font-weight: 600; letter-spacing: 0; }
+[data-theme] th { color: var(--ink); font-weight: 600; }
+[data-theme] td { color: var(--ink-body); }
+
+/* Category-strip tabs: muted labels, the active one in ink with a 2px rule */
+[data-theme] .tabs { gap: 8px; box-shadow: inset 0 -1px 0 var(--hairline-soft); }
+[data-theme] .tabs button { border-radius: 0; padding: 0 4px; margin-right: 16px; color: var(--ink-muted); font-weight: 600; }
+[data-theme] .tabs button:hover { color: var(--ink); background: transparent; }
+[data-theme] .tabs button[aria-selected="true"] { background: transparent; color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+
+[data-theme] .timeline li::before, [data-theme] .timeline li::after { background: var(--hairline-soft); }
+[data-theme] .timeline li.is-done::before, [data-theme] .timeline li.is-done::after { background: var(--ink); }
+[data-theme] .timeline li.is-done::before { color: var(--canvas); }
+[data-theme] .timeline li.is-failed::before { color: var(--canvas); }
+
+[data-theme] .answer, [data-theme] .statement { background: var(--surface-2); }
+[data-theme] .answer__mark { color: var(--canvas); }
+[data-theme] .bar__track, [data-theme] .score__track { background: var(--surface-3); }
+[data-theme] .bar__found, [data-theme] .legend__found { background: var(--accent); }
+[data-theme] .bar__lost, [data-theme] .legend__lost {
+  background: repeating-linear-gradient(135deg, var(--ink-muted) 0 3px, transparent 3px 6px), var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--ink-muted);
+}
+[data-theme] .score__fill, [data-theme] .bar__fill { background: var(--ink); }
+[data-theme] .legend i { width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; }
+[data-theme] .sigpad { border-color: var(--border-strong); }
+[data-theme] .private { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-edge); }
+
+/* ---------- Modal and toasts ---------- */
+[data-theme] .modal { background: var(--surface); color: var(--ink); border-radius: var(--r-xl); box-shadow: var(--modal-shadow); }
+[data-theme] .modal::backdrop { background: var(--scrim); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-theme] .modal__head h2 { font-size: 1.375rem; font-weight: 600; letter-spacing: 0; }
+[data-theme] .modal__head .icon-btn { background: transparent; box-shadow: none; }
+[data-theme] .modal__head .icon-btn:active { background: var(--surface-3); }
+[data-theme] .modal__grabber::before { background: var(--hairline); }
+[data-theme] .toast { background: var(--toast-bg); color: var(--toast-ink); box-shadow: var(--lift); }
+[data-theme] .toast::before { background: var(--toast-ink); }
+[data-theme] .toast--success::before { background: var(--toast-ok); }
+[data-theme] .toast--error::before { background: var(--toast-bad); }
+[data-theme] .toast--warn::before { background: var(--toast-wait); }
+
+/* ---------- Wide screens: top nav, current page underlined in ink ---------- */
+@media (min-width: 1101px) {
+  [data-theme] .sidebar { box-shadow: 0 1px 0 var(--hairline-soft); }
+  [data-theme] .sidebar .brand { min-height: 64px; }
+  [data-theme] .nav__link[aria-current="page"] { background: transparent; box-shadow: inset 0 -2px 0 var(--ink); border-radius: 0; }
+  [data-theme] .nav__group { color: var(--ink-muted); }
+  [data-theme] .sidebar__foot .btn--block { background: var(--surface); min-height: 36px; padding: 0 14px; font-size: .8125rem; }
+  [data-theme] .dev-tools summary { background: var(--surface); box-shadow: var(--card-edge); color: var(--ink); }
+  [data-theme] .dev-tools[open] .switch { background: var(--surface); box-shadow: var(--card-edge), var(--lift); }
+  [data-theme] .user-chip { background: none; }
+
+  /* Fold the orphan Online / bell row: the Inbox link already carries the unread
+     count, and "Online" only matters when it isn't true. */
+  [data-theme] .topbar .bell { display: none; }
+  [data-theme] .shell:not(.is-offline) #conn-pill { display: none; }
+  [data-theme] .shell[data-route="home"]:not(.is-offline) .topbar { display: none; }
+  [data-theme] .shell[data-route="home"] .view { padding-top: 32px; }
+}
+
+@media (max-width: 1100px) {
+  [data-theme] .topbar__title { font-size: 1.125rem; font-weight: 600; }
+  [data-theme] .topbar.is-scrolled { box-shadow: 0 1px 0 var(--hairline); }
+  [data-theme] .sidebar { background: var(--surface); }
+  [data-theme] .scrim { background: var(--scrim); }
+}
+
+@media (max-width: 860px) {
+  [data-theme] .tabbar { background: var(--tabbar-bg); box-shadow: var(--card-edge), var(--lift); }
+  [data-theme] .tabbar a { color: var(--ink-muted); text-decoration: none; font-weight: 500; }
+  [data-theme] .tabbar a[aria-current="page"] { color: var(--accent-soft-ink); background: var(--accent-soft); }
+}
+
+/* ---------- Hover (pointer only) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  [data-theme] .demo-account:hover { background: var(--surface-2); }
+  [data-theme] .nav__link:hover:not([aria-current="page"]) { color: var(--ink); background: var(--surface-2); }
+  [data-theme] .btn:hover:not(:disabled) { opacity: 1; background: var(--accent-active); }
+  [data-theme] .btn--secondary:hover:not(:disabled),
+  [data-theme] .btn--ghost-light:hover:not(:disabled),
+  [data-theme] .btn--microsoft:hover:not(:disabled) { background: var(--surface-2); }
+  [data-theme] .btn--danger:hover:not(:disabled) { background: var(--danger-tint); }
+  [data-theme] .btn--success:hover:not(:disabled) { background: var(--strong-hover); }
+  [data-theme] .icon-btn:hover { background: var(--surface-2); }
+  [data-theme] .tag:hover { background: var(--tag-found-hover); }
+  [data-theme] .tag--lost:hover { background: var(--tag-lost-hover); }
+  [data-theme] .tag--match:hover { background: var(--match-fill-hover); }
+  [data-theme] .mini-tag:hover { background: var(--match-fill-hover); }
+  /* Cards float on hover: the one shadow tier */
+  [data-theme] a.tile:hover { background: var(--surface); box-shadow: var(--card-edge), var(--lift); }
+  [data-theme] a.tile.tile--due:first-child:hover { background: var(--feature-tile-hover); }
+  [data-theme] .choice:hover { box-shadow: var(--card-edge), var(--lift); }
+  [data-theme] .choice:hover b { color: var(--ink); }
+}
+
+/* ---------- Accessibility preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme] .mini-tag:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme] .sidebar, [data-theme] .topbar, [data-theme] .tabbar { background: var(--canvas); }
+}
+@media (prefers-contrast: more) {
+  :root[data-theme="light"] { --hairline: #8A8170; --hairline-soft: #B5AC9A; --ink-muted: #4A4236; --border-strong: #5E5545; }
+  :root[data-theme="dark"] { --hairline: #746B5B; --hairline-soft: #5A5246; --ink-muted: #D2C9B8; --border-strong: #A39883; }
+}
