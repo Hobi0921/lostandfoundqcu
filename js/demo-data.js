@@ -118,7 +118,7 @@ function seedDemoData() {
   const n = (user_id, notif_type, message, ago, extra = {}) => insert('notification', {
     user_id, report_id: null, claim_id: null, notif_type, channel: 'in_app', message, is_read: false, date_sent: daysAgo(ago), ...extra,
   });
-  n(1, 'match', 'A found item may match your lost "Green tumbler". Take a look in the catalog.', 2, { report_id: r5.report_id });
+  n(1, 'match', 'A found item may match your lost "Green tumbler". Open Browse found items to take a look.', 2, { report_id: r5.report_id });
   n(1, 'claim', 'Your claim for "USB flash drive" was received and is in review.', 1, { claim_id: c1.claim_id });
   n(2, 'claim', 'Your claim for "Motorcycle key with red keychain" was approved. Pick it up from the guard on duty at the New Academic Building. Bring your school ID.', 1, { claim_id: c2.claim_id, channel: 'email' });
   [3, 4].forEach((id) => n(id, 'claim', 'New claim to review: "USB flash drive".', 1, { claim_id: c1.claim_id }));

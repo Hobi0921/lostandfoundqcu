@@ -498,6 +498,7 @@
 [data-theme] .mini-tag__name { grid-column: 1; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 [data-theme] .mini-tag__where { grid-column: 1; font-size: var(--step--1); }
 [data-theme] .mini-tag__go { grid-column: 2; grid-row: 1 / span 2; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme] .notif__go { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 [data-theme] .mini-tag:active { transform: rotate(-1deg) scale(.985); transition-duration: 120ms; }
 
 /* In the item modal */

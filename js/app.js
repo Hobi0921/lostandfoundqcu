@@ -526,7 +526,7 @@ function procFileReport(actor, p) {
   spGenerateMatches(report);
   DB.match_suggestion.slice(before).forEach((m) => {
     const lost = find('item_report', m.lost_report_id);
-    notify(lost.reporter_id, 'match', `A found item may match your lost "${lost.item_name}". Take a look in the catalog.`, { report_id: m.found_report_id });
+    notify(lost.reporter_id, 'match', `A found item may match your lost "${lost.item_name}". Open Browse found items to take a look.`, { report_id: m.found_report_id });
   });
 
   return report;
@@ -795,7 +795,7 @@ const api = {
     if (status === 'confirmed') {
       const lost = find('item_report', m.lost_report_id);
       const found = find('item_report', m.found_report_id);
-      notify(lost.reporter_id, 'match', `We think we have your "${lost.item_name}". Open ${refCode(found)} in the catalog and file a claim.`, { report_id: found.report_id });
+      notify(lost.reporter_id, 'match', `We think we have your "${lost.item_name}". Find ${refCode(found)} in Browse found items and file a claim.`, { report_id: found.report_id });
     }
   }),
 
@@ -1488,7 +1488,7 @@ async function viewHome() {
       ${inStorage.length
         ? `<div class="tag-grid">${shown.map((r) => tagCard(r, personal)).join('')}</div>`
         : emptyState(
-          'Nothing at the office right now',
+          'Nothing in storage right now',
           'Items show up here as soon as someone turns them in. If you lost something, report it and we’ll tell you when a match comes in.',
           '<a class="btn" href="#/report?type=lost">Report a lost item</a>',
         )}
@@ -1869,6 +1869,7 @@ async function viewInbox() {
         <li class="notif ${n.is_read ? '' : 'is-unread'}" data-action="open-notif" data-id="${n.notification_id}" ${target(n)} tabindex="0" role="button">
           <span class="list__main"><b>${esc(n.message)}</b>
           <span class="muted small">${fmtDateTime(n.date_sent)}</span></span>
+          ${n.report_id || n.claim_id ? '<svg class="notif__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' : ''}
         </li>`).join('')}</ul>
     </section>`;
 }
