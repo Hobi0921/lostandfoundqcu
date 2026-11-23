@@ -62,7 +62,12 @@ From the ID token claims:
 - `preferred_username` must end in `@qcu.edu.ph`, and `tid` must equal `CONFIG.microsoft.tenantId`. Otherwise sign-in is refused with "Use your QCU Microsoft account."
 - The **email** is `preferred_username`, lower-cased.
 - The **school ID**: if the email's local part matches `^\d{2}-\d{4}$`, that's the school ID, for example `25-0244`.
-- The **name** comes from the `name` claim, split into first and last name. The last word is the last name, and the rest is the first name.
+- The **name**: use the `given_name` and `family_name` claims when both are present. MIS can turn these on as optional claims. Otherwise split the `name` claim:
+  - "LAST, FIRST" (with a comma): the text before the comma is the last name.
+  - Otherwise the last name starts at the first surname particle after the first word. The particles are de, del, dela, de la, delos, de los, san, sta, sta., santa, da, dos, van, von. So "Juan Dela Cruz" gives "Juan" and "Dela Cruz".
+  - Otherwise the last word is the last name.
+  - A name in ALL CAPS is title-cased.
+  - This is the builder's call, made so common Filipino names come out right.
 
 ### Role on first sign-in
 
@@ -95,6 +100,7 @@ Signing out clears iFind's session and MSAL's local cache for this site only. It
    - Supported accounts: this organization only.
 2. Platform: **Single-page application**. Redirect URI: `http://localhost:8000`, plus the hosted address later.
 3. Permissions: the default `openid`, `profile`, `email` and `User.Read`. Grant admin consent, so students don't see an approval screen.
+   - Optional, under Token configuration: add the `given_name` and `family_name` optional claims to the ID token, so names split exactly.
 4. Send the team the **Application (client) ID** and the **Directory (tenant) ID**.
 
 ## Left to the builder
