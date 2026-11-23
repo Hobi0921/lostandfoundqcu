@@ -67,7 +67,7 @@ A campus-specific workflow, not a generic bulletin board of lost and found posts
 
 - **Name:** "iFind QCU". The site refers to "Quezon City University" by name.
 - **Identity:** iFind has its own identity. Official QCU branding (logo, seal, colours) is **not** required.
-- **Voice:** plain, calm, helpful English. Short sentences and direct instructions, e.g. "Bring your school ID to the Lost and Found office."
+- **Voice:** plain, calm, helpful English. Short sentences and direct instructions, e.g. "Bring your school ID to the guard on duty at the New Academic Building."
 - **Motif:** the existing luggage-tag motif for item cards is the product's own, and future work may keep it.
 
 ## Evidence on Hand
