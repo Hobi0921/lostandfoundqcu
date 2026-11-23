@@ -114,3 +114,63 @@ function seedDemoData() {
   [3, 4].forEach((id) => n(id, 'turnover', 'A found "QCU ID with blue lanyard" was reported. Expect a turnover.', 1, { report_id: r3.report_id }));
 
 }
+
+/**
+ * "Check permissions" (Testing tools). Calls api methods as each demo role and
+ * confirms blocked ones reject with the permission error, allowed ones resolve.
+ */
+// eslint-disable-next-line no-unused-vars
+async function runPermissionCheck() {
+  if (isOffline()) return { passed: 0, failed: ['Go online first: the check needs the connection.'] };
+  const DENIED = "Your account doesn't have permission to do that.";
+  const byName = (table, key, name) => DB[table].find((r) => r[key] === name);
+  const reportId = (name) => byName('item_report', 'item_name', name).report_id;
+  const custodyId = (name) => DB.custody_record.find((c) => c.report_id === reportId(name)).custody_id;
+  const claimId = (name) => DB.claim.find((c) => c.report_id === reportId(name)).claim_id;
+  const matchId = DB.match_suggestion.find((m) => m.found_report_id === reportId('Green stainless tumbler')).match_id;
+  const umbrella = reportId('Black folding umbrella');
+  const key = reportId('Motorcycle key with red keychain');
+  const hoodie = custodyId('Gray hoodie');
+  const flash = claimId('USB flash drive');
+  const keyClaim = claimId('Motorcycle key with red keychain');
+  const lostPayload = { report_type: 'lost', category_id: byName('item_category', 'category_name', 'Bags').category_id, location_id: byName('campus_location', 'building_name', 'Open Grounds (OG)').location_id, date_occurred: nowIso(), item_name: 'Test bag' };
+  const claimInput = { answers: {}, statement: 'x'.repeat(40), proofs: [] };
+  const userId = (role, n = 0) => DB.user.filter((u) => find('role', u.role_id).role_name === role)[n].user_id;
+
+  const ryan = userId(ROLE.STUDENT); const jellica = userId(ROLE.GUARD);
+  const kasther = userId(ROLE.CUSTODIAN); const reese = userId(ROLE.ADMIN);
+  const blocked = {
+    [ryan]: { 'turnoverQueue()': () => api.turnoverQueue(), 'registry()': () => api.registry(), 'pendingClaims()': () => api.pendingClaims(), 'releaseQueue()': () => api.releaseQueue(), 'matches()': () => api.matches(), 'disposalQueue()': () => api.disposalQueue(), 'hotspots()': () => api.hotspots(), 'consoleCounts()': () => api.consoleCounts(), 'syncLog()': () => api.syncLog(), 'auditLog()': () => api.auditLog(), 'receiveItem(QCU ID)': () => api.receiveItem(reportId('QCU ID with blue lanyard'), 'A-01-02'), 'reviewClaim(flash drive)': () => api.reviewClaim(flash, 'rejected', 'check'), 'releaseItem(motorcycle key)': () => api.releaseItem(keyClaim, {}), 'setMatch(tumbler)': () => api.setMatch(matchId, 'dismissed'), 'approveDisposal(hoodie)': () => api.approveDisposal(hoodie) },
+    [jellica]: { 'pendingClaims()': () => api.pendingClaims(), 'matches()': () => api.matches(), 'disposalQueue()': () => api.disposalQueue(), 'reviewClaim(flash drive)': () => api.reviewClaim(flash, 'rejected', 'check'), 'setMatch(tumbler)': () => api.setMatch(matchId, 'dismissed'), 'approveDisposal(hoodie)': () => api.approveDisposal(hoodie), 'auditLog()': () => api.auditLog(), 'fileClaim(umbrella)': () => api.fileClaim(umbrella, claimInput), 'fileReport(lost)': () => api.fileReport(lostPayload) },
+    [kasther]: { 'auditLog()': () => api.auditLog(), 'fileClaim(umbrella)': () => api.fileClaim(umbrella, claimInput), 'fileReport(lost)': () => api.fileReport(lostPayload) },
+    [reese]: { 'approveDisposal(hoodie)': () => api.approveDisposal(hoodie), 'fileClaim(umbrella)': () => api.fileClaim(umbrella, claimInput), 'fileReport(lost)': () => api.fileReport(lostPayload) },
+  };
+  const ok = (v) => v !== undefined;
+  const allowed = {
+    [ryan]: { 'item(umbrella)': [() => api.item(umbrella), (i) => i.distinguishing_marks === undefined && i.custody === null && i.reporter === null], 'item(Green tumbler)': [() => api.item(reportId('Green tumbler')), (i) => i.distinguishing_marks !== undefined] },
+    [jellica]: { 'item(motorcycle key)': [() => api.item(key), (i) => i.distinguishing_marks === undefined && i.questions[0].expected_answer === undefined && i.custody !== null && i.reporter !== null], 'registry()': [() => api.registry(), ok], 'turnoverQueue()': [() => api.turnoverQueue(), ok], 'releaseQueue()': [() => api.releaseQueue(), ok], 'hotspots()': [() => api.hotspots(), ok] },
+    [kasther]: { 'item(motorcycle key)': [() => api.item(key), (i) => i.questions[0].expected_answer === 'Ride safe'], 'pendingClaims()': [() => api.pendingClaims(), ok] },
+    [reese]: { 'auditLog()': [() => api.auditLog(), ok], 'disposalQueue()': [() => api.disposalQueue(), ok] },
+  };
+
+  const saved = Session.user;
+  const failed = []; let passed = 0;
+  const record = (label, good) => (good ? passed++ : failed.push(label));
+  try {
+    for (const [id, calls] of Object.entries(blocked)) {
+      Session.user = find('user', Number(id));
+      for (const [call, fn] of Object.entries(calls)) {
+        const label = `${Session.user.first_name} (${Session.role}): ${call}`;
+        try { await fn(); record(label, false); } catch (err) { record(label, err.message === DENIED); }
+      }
+    }
+    for (const [id, calls] of Object.entries(allowed)) {
+      Session.user = find('user', Number(id));
+      for (const [call, [fn, check]] of Object.entries(calls)) {
+        const label = `${Session.user.first_name} (${Session.role}): ${call}`;
+        try { record(label, check(await fn())); } catch { record(label, false); }
+      }
+    }
+  } finally { Session.user = saved; }
+  return { passed, failed };
+}

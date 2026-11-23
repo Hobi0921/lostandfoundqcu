@@ -267,8 +267,22 @@ function auditTrigger(entity, entityId, action, oldValue, newValue) {
 const ROLE = {
   STUDENT: 'Student', STAFF: 'Faculty/Staff', CUSTODIAN: 'Custodian', GUARD: 'Security Guard', ADMIN: 'Administrator',
 };
-const CONSOLE_ROLES = [ROLE.CUSTODIAN, ROLE.GUARD, ROLE.ADMIN];
-const REVIEW_ROLES = [ROLE.CUSTODIAN, ROLE.ADMIN];
+
+/** The one permission table: action -> roles allowed. Every api method checks it first. */
+const CAN = {
+  reportLost: [ROLE.STUDENT, ROLE.STAFF],
+  logFound: [ROLE.STUDENT, ROLE.STAFF, ROLE.CUSTODIAN, ROLE.GUARD, ROLE.ADMIN],
+  claim: [ROLE.STUDENT, ROLE.STAFF],
+  myItems: [ROLE.STUDENT, ROLE.STAFF],
+  officeWork: [ROLE.CUSTODIAN, ROLE.GUARD, ROLE.ADMIN],
+  seePrivate: [ROLE.CUSTODIAN, ROLE.ADMIN],
+  reviewClaims: [ROLE.CUSTODIAN, ROLE.ADMIN],
+  reviewMatches: [ROLE.CUSTODIAN, ROLE.ADMIN],
+  viewDisposal: [ROLE.CUSTODIAN, ROLE.ADMIN],
+  approveDisposal: [ROLE.CUSTODIAN],
+  auditLog: [ROLE.ADMIN],
+};
+const can = (action, roleName = Session.role) => !!CAN[action]?.includes(roleName);
 
 /** Retention period per category (the 60 / 90 / 180 day lifecycle). */
 const RETENTION_DAYS = { Electronics: 180, 'IDs and cards': 180, Keys: 180, Clothing: 60, 'Tumblers and bottles': 60, Umbrellas: 60 };
@@ -349,12 +363,21 @@ async function read(fn) {
   return fn();
 }
 
-function requireRole(actorId, roles) {
-  const user = find('user', actorId);
-  const role = user && find('role', user.role_id).role_name;
-  if (!roles.includes(role)) throw new Error("Your account doesn't have permission to do that.");
-  return user;
+function roleOf(userId) {
+  const user = find('user', userId);
+  return user ? find('role', user.role_id).role_name : null;
 }
+
+function requireCan(actorId, action) {
+  if (!can(action, roleOf(actorId))) throw new Error("Your account doesn't have permission to do that.");
+  return find('user', actorId);
+}
+
+/** A read() that first checks the signed-in user may do `action`. */
+const guarded = (action, fn) => read(() => {
+  requireCan(Session.user?.user_id, action);
+  return fn();
+});
 
 const fullName = (userId) => {
   const user = find('user', userId);
@@ -556,10 +579,14 @@ const api = {
     return reportView(r, forStaff || isOwner);
   }),
 
-  fileReport: (payload) => transaction((actor) => procFileReport(actor, payload)),
+  fileReport: (payload) => transaction((actor) => {
+    requireCan(actor, payload.report_type === 'lost' ? 'reportLost' : 'logFound');
+    return procFileReport(actor, payload);
+  }),
 
   /** Flushes one buffered report and logs it in OFFLINE_SYNC_LOG, atomically. */
   syncBuffered: (item) => transaction((actor) => {
+    requireCan(actor, item.payload.report_type === 'lost' ? 'reportLost' : 'logFound');
     const report = procFileReport(actor, item.payload);
     insert('offline_sync_log', {
       user_id: actor, device_id: item.device_id,
@@ -580,6 +607,7 @@ const api = {
   })),
 
   fileClaim: (reportId, { answers, statement, proofs }) => transaction((actor) => {
+    requireCan(actor, 'claim');
     const report = find('item_report', reportId);
     if (!report || report.report_type !== 'found') throw new Error('That item no longer exists.');
     if (!['in_custody', 'claim_pending'].includes(report.item_status)) throw new Error('This item is not open for claims yet.');
@@ -617,7 +645,7 @@ const api = {
 
     if (report.item_status === 'in_custody') update('item_report', report.report_id, { item_status: 'claim_pending' });
     notify(actor, 'claim', `Your claim for "${report.item_name}" was received and is in review.`, { claim_id: claim.claim_id });
-    notifyRoles(REVIEW_ROLES, 'claim', `New claim to review: "${report.item_name}".`, { claim_id: claim.claim_id });
+    notifyRoles(CAN.reviewClaims, 'claim', `New claim to review: "${report.item_name}".`, { claim_id: claim.claim_id });
     return claim;
   }),
 
@@ -634,7 +662,7 @@ const api = {
   }),
 
   /* ----- Console ----- */
-  consoleCounts: () => read(() => ({
+  consoleCounts: () => guarded('officeWork', () => ({
     turnovers: DB.item_report.filter((r) => r.item_status === 'pending_surrender').length,
     claims: DB.claim.filter((c) => c.claim_status === 'pending').length,
     releases: DB.claim.filter((c) => c.claim_status === 'approved').length,
@@ -642,14 +670,14 @@ const api = {
     disposals: DB.custody_record.filter((c) => ['retained', 'pending_disposal'].includes(c.disposal_status) && daysUntil(c.retention_deadline) < 0).length,
   })),
 
-  turnoverQueue: () => read(() => where('item_report', (r) => r.item_status === 'pending_surrender').map((r) => reportView(r, true))),
+  turnoverQueue: () => guarded('officeWork', () => where('item_report', (r) => r.item_status === 'pending_surrender').map((r) => reportView(r, true))),
 
-  registry: () => read(() => DB.custody_record
+  registry: () => guarded('officeWork', () => DB.custody_record
     .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id), true), receiver: fullName(c.received_by) }))
     .sort((a, b) => b.date_deposited.localeCompare(a.date_deposited))),
 
   receiveItem: (reportId, storageCode) => transaction((actor) => {
-    requireRole(actor, CONSOLE_ROLES);
+    requireCan(actor, 'officeWork');
     const code = String(storageCode ?? '').trim().toUpperCase();
     if (!/^[A-Z]-\d{2}-\d{2}$/.test(code)) throw new Error('Use the bin format letter-shelf-slot, for example E-02-05.');
     const report = find('item_report', reportId);
@@ -667,7 +695,7 @@ const api = {
     notify(report.reporter_id, 'turnover', `Thanks for turning in "${report.item_name}". It's now listed for its owner to claim.`, { report_id: report.report_id });
   }),
 
-  pendingClaims: () => read(() => where('claim', (c) => c.claim_status === 'pending')
+  pendingClaims: () => guarded('reviewClaims', () => where('claim', (c) => c.claim_status === 'pending')
     .sort((a, b) => a.date_filed.localeCompare(b.date_filed))
     .map((c) => ({
       ...c,
@@ -680,9 +708,10 @@ const api = {
     }))),
 
   reviewClaim: (claimId, decision, remarks) => transaction((actor) => {
-    requireRole(actor, REVIEW_ROLES);
+    requireCan(actor, 'reviewClaims');
     const claim = find('claim', claimId);
     if (!claim || claim.claim_status !== 'pending') throw new Error('This claim was already reviewed.');
+    if (claim.claimant_id === actor) throw new Error("You can't review your own claim.");
     if (!['approved', 'rejected'].includes(decision)) throw new Error('Choose approve or reject.');
     const note = String(remarks ?? '').trim();
     if (decision === 'rejected' && note.length < 5) throw new Error('Add a reason so the claimant knows why.');
@@ -704,7 +733,7 @@ const api = {
     }
   }),
 
-  releaseQueue: () => read(() => ({
+  releaseQueue: () => guarded('officeWork', () => ({
     ready: where('claim', (c) => c.claim_status === 'approved').map((c) => ({
       ...c,
       claimant: find('user', c.claimant_id),
@@ -716,9 +745,10 @@ const api = {
   })),
 
   releaseItem: (claimId, form) => transaction((actor) => {
-    requireRole(actor, CONSOLE_ROLES);
+    requireCan(actor, 'officeWork');
     const claim = find('claim', claimId);
     if (!claim || claim.claim_status !== 'approved') throw new Error('This claim is not ready for release.');
+    if (claim.claimant_id === actor) throw new Error("You can't release an item to yourself.");
     const name = String(form.full_name ?? '').trim();
     const age = Number(form.age);
     if (name.length < 3) throw new Error("Enter the claimant's full name.");
@@ -750,7 +780,7 @@ const api = {
     notify(claim.claimant_id, 'release', `You picked up "${report.item_name}". This case is now closed.`, { claim_id: claim.claim_id });
   }),
 
-  matches: () => read(() => DB.match_suggestion
+  matches: () => guarded('reviewMatches', () => DB.match_suggestion
     .map((m) => ({
       ...m,
       lost: reportView(find('item_report', m.lost_report_id), true),
@@ -759,7 +789,8 @@ const api = {
     .sort((a, b) => (a.match_status === 'suggested' ? -1 : 1) - (b.match_status === 'suggested' ? -1 : 1) || b.match_score - a.match_score)),
 
   setMatch: (matchId, status) => transaction((actor) => {
-    requireRole(actor, REVIEW_ROLES);
+    requireCan(actor, 'reviewMatches');
+    if (!['confirmed', 'dismissed'].includes(status)) throw new Error('Choose same item or not a match.');
     const m = find('match_suggestion', matchId);
     if (!m || m.match_status !== 'suggested') throw new Error('This suggestion was already handled.');
     update('match_suggestion', m.match_id, { match_status: status });
@@ -770,7 +801,7 @@ const api = {
     }
   }),
 
-  disposalQueue: () => read(() => DB.custody_record
+  disposalQueue: () => guarded('viewDisposal', () => DB.custody_record
     .filter((c) => ['retained', 'pending_disposal'].includes(c.disposal_status))
     .map((c) => ({
       ...c,
@@ -782,7 +813,7 @@ const api = {
 
   /** sp_dual_approval_disposal: two different custodians must sign off. */
   approveDisposal: (custodyId) => transaction((actor) => {
-    requireRole(actor, REVIEW_ROLES);
+    requireCan(actor, 'approveDisposal');
     const c = find('custody_record', custodyId);
     if (!c || !['retained', 'pending_disposal'].includes(c.disposal_status)) throw new Error('This item is no longer in storage.');
     if (daysUntil(c.retention_deadline) >= 0) throw new Error(`The retention period ends on ${fmtDate(c.retention_deadline)}.`);
@@ -799,7 +830,7 @@ const api = {
     return 'final';
   }),
 
-  hotspots: () => read(() => {
+  hotspots: () => guarded('officeWork', () => {
     const byLocation = DB.campus_location.map((l) => ({
       label: l.building_name,
       lost: DB.item_report.filter((r) => r.location_id === l.location_id && r.report_type === 'lost').length,
@@ -814,15 +845,14 @@ const api = {
     return { byLocation, byCategory, closed, totalFound };
   }),
 
-  auditLog: (entity = '') => read(() => {
-    requireRole(Session.user.user_id, [ROLE.ADMIN]);
+  auditLog: (entity = '') => guarded('auditLog', () => {
     return DB.audit_log
       .filter((a) => !entity || a.entity_name === entity)
       .sort((a, b) => b.audit_id - a.audit_id)
       .map((a) => ({ ...a, actor: a.user_id ? fullName(a.user_id) : 'System' }));
   }),
 
-  syncLog: () => read(() => [...DB.offline_sync_log].reverse()),
+  syncLog: () => guarded('auditLog', () => [...DB.offline_sync_log].reverse()),
 };
 
 /* ---------- 5. Offline intake buffer (IndexedDB) ---------- */
@@ -918,7 +948,7 @@ function updateConnectionUi() {
 const Session = {
   user: null,
   get role() { return this.user ? find('role', this.user.role_id).role_name : null; },
-  get isConsole() { return CONSOLE_ROLES.includes(this.role); },
+  get isConsole() { return can('officeWork'); },
   save() { try { sessionStorage.setItem('ifind-user', String(this.user?.user_id ?? '')); } catch { /* ignore */ } },
   restore() {
     try {
@@ -935,12 +965,12 @@ const ROUTES = {
   report:   { title: 'Report an item', label: 'Report', icon: 'plus', group: 'main', roles: ALL, render: viewReport },
   mine:     { title: 'My items', icon: 'folder', group: 'main', roles: ALL, render: viewMine },
   inbox:    { title: 'Inbox', icon: 'bell', group: 'main', roles: ALL, render: viewInbox, count: 'unread' },
-  registry: { title: 'Storage', icon: 'box', group: 'console', roles: CONSOLE_ROLES, render: viewRegistry, count: 'turnovers' },
-  claims:   { title: 'Claims to review', label: 'Claims', icon: 'check', group: 'console', roles: REVIEW_ROLES, render: viewClaims, count: 'claims' },
-  release:  { title: 'Pickups', icon: 'release', group: 'console', roles: CONSOLE_ROLES, render: viewRelease, count: 'releases' },
-  matches:  { title: 'Possible matches', label: 'Matches', icon: 'link', group: 'console', roles: REVIEW_ROLES, render: viewMatches, count: 'matches' },
-  disposal: { title: 'Disposal', icon: 'trash', group: 'console', roles: REVIEW_ROLES, render: viewDisposal, count: 'disposals' },
-  hotspots: { title: 'Stats', icon: 'chart', group: 'console', roles: CONSOLE_ROLES, render: viewHotspots },
+  registry: { title: 'Storage', icon: 'box', group: 'console', roles: CAN.officeWork, render: viewRegistry, count: 'turnovers' },
+  claims:   { title: 'Claims to review', label: 'Claims', icon: 'check', group: 'console', roles: CAN.reviewClaims, render: viewClaims, count: 'claims' },
+  release:  { title: 'Pickups', icon: 'release', group: 'console', roles: CAN.officeWork, render: viewRelease, count: 'releases' },
+  matches:  { title: 'Possible matches', label: 'Matches', icon: 'link', group: 'console', roles: CAN.reviewClaims, render: viewMatches, count: 'matches' },
+  disposal: { title: 'Disposal', icon: 'trash', group: 'console', roles: CAN.reviewClaims, render: viewDisposal, count: 'disposals' },
+  hotspots: { title: 'Stats', icon: 'chart', group: 'console', roles: CAN.officeWork, render: viewHotspots },
   audit:    { title: 'Activity log', icon: 'shield', group: 'console', roles: [ROLE.ADMIN], render: viewAudit },
 };
 
@@ -1403,12 +1433,12 @@ const optionList = (rows, idKey, labelFn, selected, placeholder) =>
 /* Home */
 function officeTiles(counts) {
   const tasks = [
-    ['registry', counts.turnovers, 'To receive', CONSOLE_ROLES],
-    ['claims', counts.claims, 'Claims to review', REVIEW_ROLES],
-    ['release', counts.releases, 'Waiting for pickup', CONSOLE_ROLES],
-    ['matches', counts.matches, 'Possible matches', REVIEW_ROLES],
-    ['disposal', counts.disposals, 'Ready to dispose', REVIEW_ROLES],
-  ].filter(([, , , roles]) => roles.includes(Session.role));
+    ['registry', counts.turnovers, 'To receive', 'officeWork'],
+    ['claims', counts.claims, 'Claims to review', 'reviewClaims'],
+    ['release', counts.releases, 'Waiting for pickup', 'officeWork'],
+    ['matches', counts.matches, 'Possible matches', 'reviewMatches'],
+    ['disposal', counts.disposals, 'Ready to dispose', 'viewDisposal'],
+  ].filter(([, , , action]) => can(action));
   return `<div class="tiles">${tasks.map(([route, n, label]) => `
     <a class="tile ${n ? 'tile--due' : ''}" href="#/${route}">
       <span class="tile__num">${n}</span><span class="tile__label">${label}</span>
@@ -2485,6 +2515,12 @@ const ACTIONS = {
   'toggle-theme': () => setTheme(currentTheme() === 'light' ? 'dark' : 'light'),
   'demo-login': (el) => signIn(el.dataset.email, el),
   'sign-out': signOut,
+  'check-permissions': (el) => withBusy(el, async () => {
+    const { passed, failed } = await runPermissionCheck();
+    openModal(`<h2>${passed} passed</h2>${failed.length
+      ? `<ul>${failed.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`
+      : '<p>Every role is limited to its job.</p>'}`);
+  }),
   'open-menu': openMenu,
   'close-menu': closeMenu,
   'close-modal': closeModal,
@@ -2518,7 +2554,7 @@ const ACTIONS = {
       renderNav();
     }
     if (el.dataset.report) openItem(Number(el.dataset.report), Session.isConsole);
-    else if (el.dataset.claim) go(Session.isConsole && REVIEW_ROLES.includes(Session.role) && find('claim', el.dataset.claim)?.claim_status === 'pending' ? 'claims' : 'mine?tab=claims');
+    else if (el.dataset.claim) go(can('reviewClaims') && find('claim', el.dataset.claim)?.claim_status === 'pending' ? 'claims' : 'mine?tab=claims');
   },
   receive: (el) => openReceive(Number(el.dataset.id)),
   review: (el) => withBusy(el, async () => {
@@ -2604,6 +2640,7 @@ function bindGlobalEvents() {
     signIn(e.target.email.value, e.submitter);
   });
 
+  if (typeof runPermissionCheck === 'undefined') $('[data-action="check-permissions"]')?.setAttribute('hidden', '');
   $('#simulate-offline')?.addEventListener('change', (e) => {
     Net.simulatedOffline = e.target.checked;
     updateConnectionUi();
