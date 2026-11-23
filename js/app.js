@@ -2130,6 +2130,7 @@ const modal = () => $('#modal');
 
 const isSheet = () => matchMedia('(max-width: 600px)').matches;
 let modalTrigger = null; // the element that opened the modal, so it can grow out of it
+let modalLocked = false; // true while the permission check runs as other accounts
 
 function openModal(html, onMount) {
   $('#modal-body').innerHTML = html;
@@ -2145,7 +2146,7 @@ function openModal(html, onMount) {
 
 function closeModal({ velocity = 0 } = {}) {
   const dlg = modal();
-  if (!dlg.open || dlg.classList.contains('is-closing')) return;
+  if (modalLocked || !dlg.open || dlg.classList.contains('is-closing')) return;
   dlg.classList.add('is-closing');
   dismissModal(dlg, velocity).then(() => {
     if (dlg.classList.contains('is-closing')) { dlg.close(); resetModal(dlg); }
@@ -2229,7 +2230,7 @@ function dismissModal(dlg, velocity) {
 function bindSheetDrag(dlg) {
   let drag = null;
   dlg.addEventListener('pointerdown', (e) => {
-    if (!isSheet() || prefersReducedMotion() || !e.target.closest('.modal__grabber, .modal__head')) return;
+    if (modalLocked || !isSheet() || prefersReducedMotion() || !e.target.closest('.modal__grabber, .modal__head')) return;
     if (e.target.closest('button, a, input, select, textarea')) return;
     const from = presentationState(dlg); // grab it mid-flight if it's still moving
     const y = new DOMMatrixReadOnly(from.transform === 'none' ? undefined : from.transform).m42;
@@ -2541,7 +2542,13 @@ const ACTIONS = {
   },
   'sign-out': signOut,
   'check-permissions': (el) => withBusy(el, async () => {
-    const { passed, failed } = await runPermissionCheck();
+    closeMenu();
+    // The check signs in as each demo account, so keep the page inert and the modal open until it's done
+    openModal('<h2>Checking permissions…</h2>');
+    modalLocked = true;
+    let result;
+    try { result = await runPermissionCheck(); } finally { modalLocked = false; }
+    const { passed, failed } = result;
     openModal(`<h2>${passed} passed</h2>${failed.length
       ? `<ul>${failed.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`
       : '<p>Every role is limited to its job.</p>'}`);
@@ -2631,7 +2638,11 @@ function bindGlobalEvents() {
       e.preventDefault();
       e.target.click();
     }
-    if (e.key === 'Escape') closeMenu();
+    if (e.key === 'Escape') {
+      // Chrome closes a dialog on a repeated Escape even when its cancel event is prevented
+      if (modalLocked) e.preventDefault();
+      closeMenu();
+    }
   });
 
   // Close modal when clicking the backdrop
