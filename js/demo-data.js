@@ -122,7 +122,7 @@ function seedDemoData() {
   n(1, 'claim', 'Your claim for "USB flash drive" was received and is in review.', 1, { claim_id: c1.claim_id });
   n(2, 'claim', 'Your claim for "Motorcycle key with red keychain" was approved. Pick it up from the guard on duty at the New Academic Building. Bring your school ID.', 1, { claim_id: c2.claim_id, channel: 'email' });
   [3, 4].forEach((id) => n(id, 'claim', 'New claim to review: "USB flash drive".', 1, { claim_id: c1.claim_id }));
-  [3, 4].forEach((id) => n(id, 'turnover', 'A found "QCU ID with blue lanyard" was reported. Expect a turnover.', 1, { report_id: r3.report_id }));
+  [3, 4, 5].forEach((id) => n(id, 'turnover', 'A found "QCU ID with blue lanyard" was reported. Expect a turnover.', 1, { report_id: r3.report_id }));
 
 }
 

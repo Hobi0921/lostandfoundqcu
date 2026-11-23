@@ -823,6 +823,7 @@ const api = {
       item: reportView(find('item_report', c.report_id)),
       daysLeft: daysUntil(c.retention_deadline),
       approverOne: c.approved_by_one ? fullName(c.approved_by_one) : null,
+      approvedByMe: c.approved_by_one === Session.user?.user_id,
     }))
     .sort((a, b) => a.daysLeft - b.daysLeft)),
 
@@ -988,7 +989,7 @@ const ROUTES = {
   audit:    { title: 'Activity log', icon: 'shield', group: 'console', need: 'auditLog', render: viewAudit },
 };
 
-const OFFICE_TABS = { 'Security Guard': ['home', 'report', 'registry', 'release'], default: ['home', 'registry', 'claims', 'release'] };
+const OFFICE_TABS = { [ROLE.GUARD]: ['home', 'report', 'registry', 'release'], default: ['home', 'registry', 'claims', 'release'] };
 const canSee = (route) => !route.need || can(route.need);
 // Office accounts can't report lost items, so the report page reads as "Log a found item" for them
 const officeView = (r) => !can('reportLost') && r.officeTitle;
@@ -1380,7 +1381,7 @@ function wireValidation(form, rules, { summary: useSummary = true, markers = tru
   return {
     validateAll,
     check,
-    /** For errors found later (a file that won't read, a bin the server says is taken). */
+    /** For errors found later (a file that won't read, a value the server rejects). */
     setError: (name, message) => { const el = controls(name)[0]; if (el) fieldError(el, message); },
   };
 }
@@ -1507,7 +1508,7 @@ async function viewHome() {
         : emptyState(
           'Nothing in storage right now',
           'Items show up here as soon as someone turns them in. If you lost something, report it and we’ll tell you when a match comes in.',
-          '<a class="btn" href="#/report?type=lost">Report a lost item</a>',
+          can('reportLost') ? '<a class="btn" href="#/report?type=lost">Report a lost item</a>' : '',
         )}
     </section>`;
 
@@ -1606,7 +1607,7 @@ async function viewCatalog(params) {
     <section>
       ${items.length
         ? `<div class="tag-grid">${items.map((r) => tagCard(r, personal)).join('')}</div>`
-        : emptyState('Nothing found', 'Try another word or category.', '<a class="btn" href="#/report?type=lost">Report it as lost</a>')}
+        : emptyState('Nothing found', 'Try another word or category.', can('reportLost') ? '<a class="btn" href="#/report?type=lost">Report it as lost</a>' : '')}
     </section>`;
 }
 mounts.catalog = (root) => {
@@ -1662,7 +1663,7 @@ async function viewReport(params) {
 
         <label class="field"><span class="field__label">Hidden details <span class="optional">optional</span></span>
           <textarea name="distinguishing_marks" maxlength="500" placeholder="Stickers, scratches, names written on it"></textarea>
-          <span class="field__hint">Only office staff can see this.${lost ? '' : ' It helps them check claims.'}</span></label>
+          <span class="field__hint">${can('myItems') ? 'Only you and the custodians' : 'Only custodians'} can see this.${lost ? '' : ' It helps them check claims.'}</span></label>
 
         <label class="field"><span class="field__label">Photos <span class="optional">optional, up to 3</span></span>
           <input type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple>
@@ -1809,7 +1810,8 @@ mounts.report = (root) => {
 
     await withBusy(btn, async () => {
       await api.fileReport(payload);
-      toast(type === 'found' ? 'Thanks! Please hand the item to the guard on duty at the New Academic Building.' : "Report sent. We'll notify you if it turns up.", 'success');
+      const foundToast = can('reportLost') ? 'Thanks! Please hand the item to the guard on duty at the New Academic Building.' : "Logged. It's waiting under Storage → To receive.";
+      toast(type === 'found' ? foundToast : "Report sent. We'll notify you if it turns up.", 'success');
       go(can('myItems') ? 'mine' : 'home');
     });
   });
@@ -2041,19 +2043,23 @@ async function viewDisposal() {
   const rows = await api.disposalQueue();
   const due = rows.filter((r) => r.daysLeft < 0);
   const soon = rows.filter((r) => r.daysLeft >= 0 && r.daysLeft <= 30);
-  const table = (list, actionable) => `<div class="table-wrap"><table>
-    <thead><tr><th>Item</th><th>Keep until</th>${actionable ? '<th>Approvals</th><th></th>' : ''}</tr></thead>
+  const approver = can('approveDisposal');
+  // The approve action sits under the count, so the table fits a phone
+  const table = (list, isDue) => `<div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th>Keep until</th>${isDue ? '<th>Approvals</th>' : ''}</tr></thead>
     <tbody>${list.map((r) => `<tr>
       <td>${esc(r.item.item_name)}</td>
       <td>${fmtDate(r.retention_deadline)}<br><span class="muted">${r.daysLeft < 0 ? `${Math.abs(r.daysLeft)} days ago` : `in ${r.daysLeft} days`}</span></td>
-      ${actionable ? `<td>${r.approverOne ? `1 of 2 <span class="muted">(${esc(r.approverOne)})</span>` : '0 of 2'}</td>
-      <td><button class="btn btn--danger btn--small" data-action="dispose" data-id="${r.custody_id}">Approve</button></td>` : ''}
+      ${isDue ? `<td>${r.approverOne ? `1 of 2 <span class="muted">(${esc(r.approverOne)})</span>` : '0 of 2'}
+        ${approver ? `<div class="disposal-action">${r.approvedByMe
+          ? '<span class="muted">Waiting for another custodian</span>'
+          : `<button class="btn btn--danger btn--small" data-action="dispose" data-id="${r.custody_id}">Approve</button>`}</div>` : ''}</td>` : ''}
     </tr>`).join('')}</tbody></table></div>`;
 
   return `
     <section>
-      <div class="section-head"><h2>Ready to dispose</h2><span class="muted small">${can('approveDisposal') ? 'Needs 2 different approvers' : 'Two different custodians must approve.'}</span></div>
-      ${due.length ? table(due, can('approveDisposal')) : emptyState('Nothing to dispose')}
+      <div class="section-head"><h2>Ready to dispose</h2><span class="muted small">${approver ? 'Needs 2 different approvers' : 'Two different custodians must approve.'}</span></div>
+      ${due.length ? table(due, true) : emptyState('Nothing to dispose')}
     </section>
     ${soon.length ? `<section><div class="section-head"><h2>Coming up</h2></div>${table(soon, false)}</section>` : ''}`;
 }
@@ -2323,7 +2329,7 @@ async function openItem(id) {
       ${item.reporter ? `<dt>Reported by</dt><dd>${esc(item.reporter)}</dd>` : ''}
       ${item.custody ? `<dt>Storage</dt><dd>${esc(item.custody.storage_location)}, until ${fmtDate(item.custody.retention_deadline)}</dd>` : ''}
     </dl>
-    ${showPrivate ? `<div class="private"><b>Hidden details</b>${can('seePrivate') ? '' : ' <span class="optional">only you and the office can see this</span>'}<br>${esc(item.distinguishing_marks || 'None')}
+    ${showPrivate ? `<div class="private"><b>Hidden details</b>${can('seePrivate') ? '' : ' <span class="optional">only you and the custodians can see this</span>'}<br>${esc(item.distinguishing_marks || 'None')}
       ${item.questions.length && item.questions[0].expected_answer !== undefined ? `<br><br><b>Security questions</b><br>${item.questions.map((q) => `${esc(q.question_text)} <span class="muted">(${esc(q.expected_answer)})</span>`).join('<br>')}` : ''}</div>` : ''}
     <div class="modal__foot">${action}</div>`);
 }

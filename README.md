@@ -22,4 +22,4 @@ Disposal needs two different custodians, so sign in as Kasther Troi Segarra, app
 
 ## Notes
 - Sample data lives in `js/demo-data.js`. Data resets when the page reloads.
-- "Testing tools" in the sidebar has "Pretend I'm offline", "Check permissions" (tries every blocked action as the wrong role and lists what passed or failed) and "Switch demo account". Switching never reloads the page, so data is kept.
+- "Testing tools" in the sidebar has "Pretend I'm offline" and "Check permissions" (tries every blocked action as the wrong role and lists what passed or failed). The "Switch demo account" button sits just below it in the sidebar. Switching never reloads the page, so data is kept.

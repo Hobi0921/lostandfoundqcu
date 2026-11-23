@@ -12,7 +12,7 @@ iFind QCU serves the whole Quezon City University campus, and **students and off
 
 - **Students and Faculty/Staff** (roles `Student`, `Faculty/Staff`): someone who has just lost something, or found something, on campus. They search items that were turned in, report lost or found items, file claims, and pick items up with their school ID. They are often anxious about a lost item and short on time between classes.
 - **Custodians** (Office of Student Affairs): manage the Lost and Found office. They receive turnovers into the storage locker in the New Academic Building, review claims against the verification answers, release items, review possible matches, and approve disposal. They cannot report lost items or claim items.
-- **Security Guards**: receive items turned in around campus and release items to their owners. They may log turnovers away from a reliable connection.
+- **Security Guards**: receive items turned in around campus and release items to their owners. They may log turnovers away from a reliable connection. They cannot report lost items or claim items.
 - **Administrators** (MIS Office): everything above except approving disposal, plus the activity log. They cannot report lost items or claim items.
 
 ## Product Purpose
