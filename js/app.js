@@ -368,9 +368,16 @@ function roleOf(userId) {
   return user ? find('role', user.role_id).role_name : null;
 }
 
+const DENIED = "Your account doesn't have permission to do that.";
+
 function requireCan(actorId, action) {
-  if (!can(action, roleOf(actorId))) throw new Error("Your account doesn't have permission to do that.");
+  if (!can(action, roleOf(actorId))) throw new Error(DENIED);
   return find('user', actorId);
+}
+
+/** Personal reads (activity, inbox) are for the signed-in user's own rows only. */
+function requireSelf(userId) {
+  if (userId !== Session.user?.user_id) throw new Error(DENIED);
 }
 
 /** A read() that first checks the signed-in user may do `action`. */
@@ -419,6 +426,7 @@ function reportView(r, viewerId = Session.user?.user_id) {
     reporter: isOffice ? fullName(r.reporter_id) : null,
   };
   if (!seesPrivate) delete view.distinguishing_marks; // private: used for verification only
+  if (!isOffice && r.reporter_id !== viewerId) delete view.reporter_id;
   return view;
 }
 
@@ -578,6 +586,7 @@ const api = {
   item: (id) => read(() => {
     const r = find('item_report', id);
     if (!r) throw new Error('That item no longer exists.');
+    if (r.report_type === 'lost' && !can('officeWork') && r.reporter_id !== Session.user?.user_id) throw new Error(DENIED);
     return reportView(r);
   }),
 
@@ -598,15 +607,18 @@ const api = {
     return report;
   }),
 
-  myActivity: (userId) => read(() => ({
-    reports: where('item_report', (r) => r.reporter_id === userId)
-      .sort((a, b) => b.date_reported.localeCompare(a.date_reported))
-      .map((r) => reportView(r)),
-    claims: where('claim', (c) => c.claimant_id === userId)
-      .sort((a, b) => b.date_filed.localeCompare(a.date_filed))
-      .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id)) })),
-    matches: userMatches(userId),
-  })),
+  myActivity: (userId) => read(() => {
+    requireSelf(userId);
+    return {
+      reports: where('item_report', (r) => r.reporter_id === userId)
+        .sort((a, b) => b.date_reported.localeCompare(a.date_reported))
+        .map((r) => reportView(r)),
+      claims: where('claim', (c) => c.claimant_id === userId)
+        .sort((a, b) => b.date_filed.localeCompare(a.date_filed))
+        .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id)) })),
+      matches: userMatches(userId),
+    };
+  }),
 
   fileClaim: (reportId, { answers, statement, proofs }) => transaction((actor) => {
     requireCan(actor, 'claim');
@@ -651,10 +663,15 @@ const api = {
     return claim;
   }),
 
-  notifications: (userId) => read(() => where('notification', (n) => n.user_id === userId)
-    .sort((a, b) => b.date_sent.localeCompare(a.date_sent))),
+  notifications: (userId) => read(() => {
+    requireSelf(userId);
+    return where('notification', (n) => n.user_id === userId).sort((a, b) => b.date_sent.localeCompare(a.date_sent));
+  }),
 
-  unreadCount: (userId) => DB.notification.filter((n) => n.user_id === userId && !n.is_read).length,
+  unreadCount: (userId) => {
+    requireSelf(userId);
+    return DB.notification.filter((n) => n.user_id === userId && !n.is_read).length;
+  },
 
   markRead: (ids) => transaction((actor) => {
     ids.forEach((id) => {
@@ -739,7 +756,7 @@ const api = {
     })),
     history: [...DB.retrieval_log]
       .sort((a, b) => b.date_released.localeCompare(a.date_released))
-      .map((l) => ({ ...l, releaser: fullName(l.released_by), item: find('item_report', find('claim', l.claim_id).report_id) })),
+      .map((l) => ({ ...l, releaser: fullName(l.released_by), item: reportView(find('item_report', find('claim', l.claim_id).report_id)) })),
   })),
 
   releaseItem: (claimId, form) => transaction((actor) => {
