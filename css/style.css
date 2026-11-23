@@ -860,7 +860,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
     box-shadow: var(--lift);
     padding: 6px;
   }
-  .tabbar a {
+  .tabbar a, .tabbar button {
     flex: 1; position: relative;
     display: grid; justify-items: center; gap: 2px;
     padding: 6px 0;
@@ -868,7 +868,8 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
     font-size: .6875rem; font-weight: 500; color: var(--ink-muted); text-decoration: none;
     transition: background-color .15s, color .15s, transform var(--press);
   }
-  .tabbar a:active { transform: scale(.9); }
+  .tabbar button { background: none; border: 0; font-family: inherit; cursor: pointer; }
+  .tabbar a:active, .tabbar button:active { transform: scale(.9); }
   .tabbar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tabbar a[aria-current="page"] { color: var(--ink); background: var(--surface-3); }
   .tabbar .nav__badge { position: absolute; top: 2px; left: calc(50% + 4px); margin: 0; }
@@ -939,7 +940,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
   .toast.is-leaving { transform: none; }
   .btn:active, .icon-btn:active, .tag:active, .tag:hover, .nav__link:active,
   .hero__choice:active, a.tile:active, .choice:active, .demo-account:active,
-  .tabbar a:active, .segmented label:active span { transform: none; }
+  .tabbar a:active, .tabbar button:active, .segmented label:active span { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 1100px) {
   /* The drawer cross-fades in place instead of sliding */

@@ -177,6 +177,7 @@ const ICONS = {
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  menu: 'M4 6h16M4 12h16M4 18h16',
   tag: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
   // Item categories (same 24px grid and stroke as the navigation icons)
   device: 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10.5 18h3',
@@ -960,23 +961,28 @@ const Session = {
   },
 };
 
-const ALL = null;
 const ROUTES = {
-  home:     { title: 'Home', icon: 'home', group: 'main', roles: ALL, render: viewHome },
-  catalog:  { title: 'Found items', label: 'Browse', icon: 'search', group: 'main', roles: ALL, render: viewCatalog },
-  report:   { title: 'Report an item', label: 'Report', icon: 'plus', group: 'main', roles: ALL, render: viewReport },
-  mine:     { title: 'My items', icon: 'folder', group: 'main', roles: ALL, render: viewMine },
-  inbox:    { title: 'Inbox', icon: 'bell', group: 'main', roles: ALL, render: viewInbox, count: 'unread' },
-  registry: { title: 'Storage', icon: 'box', group: 'console', roles: CAN.officeWork, render: viewRegistry, count: 'turnovers' },
-  claims:   { title: 'Claims to review', label: 'Claims', icon: 'check', group: 'console', roles: CAN.reviewClaims, render: viewClaims, count: 'claims' },
-  release:  { title: 'Pickups', icon: 'release', group: 'console', roles: CAN.officeWork, render: viewRelease, count: 'releases' },
-  matches:  { title: 'Possible matches', label: 'Matches', icon: 'link', group: 'console', roles: CAN.reviewClaims, render: viewMatches, count: 'matches' },
-  disposal: { title: 'Disposal', icon: 'trash', group: 'console', roles: CAN.reviewClaims, render: viewDisposal, count: 'disposals' },
-  hotspots: { title: 'Stats', icon: 'chart', group: 'console', roles: CAN.officeWork, render: viewHotspots },
-  audit:    { title: 'Activity log', icon: 'shield', group: 'console', roles: [ROLE.ADMIN], render: viewAudit },
+  home:     { title: 'Home', icon: 'home', group: 'main', render: viewHome },
+  catalog:  { title: 'Browse found items', label: 'Browse found items', tabLabel: 'Browse', icon: 'search', group: 'main', render: viewCatalog },
+  report:   { title: 'Report an item', label: 'Report', officeTitle: 'Log a found item', officeLabel: 'Log found item', officeTabLabel: 'Log found', icon: 'plus', group: 'main', render: viewReport },
+  mine:     { title: 'My items', icon: 'folder', group: 'main', need: 'myItems', render: viewMine },
+  inbox:    { title: 'Inbox', icon: 'bell', group: 'main', render: viewInbox, count: 'unread' },
+  registry: { title: 'Storage', icon: 'box', group: 'console', need: 'officeWork', render: viewRegistry, count: 'turnovers' },
+  claims:   { title: 'Claims to review', label: 'Claims', icon: 'check', group: 'console', need: 'reviewClaims', render: viewClaims, count: 'claims' },
+  release:  { title: 'Pickups', icon: 'release', group: 'console', need: 'officeWork', render: viewRelease, count: 'releases' },
+  matches:  { title: 'Possible matches', label: 'Matches', icon: 'link', group: 'console', need: 'reviewMatches', render: viewMatches, count: 'matches' },
+  disposal: { title: 'Disposal', icon: 'trash', group: 'console', need: 'viewDisposal', render: viewDisposal, count: 'disposals' },
+  hotspots: { title: 'Stats', icon: 'chart', group: 'console', need: 'officeWork', render: viewHotspots },
+  audit:    { title: 'Activity log', icon: 'shield', group: 'console', need: 'auditLog', render: viewAudit },
 };
 
-const canSee = (route) => !route.roles || route.roles.includes(Session.role);
+const OFFICE_TABS = { 'Security Guard': ['home', 'report', 'registry', 'release'], default: ['home', 'registry', 'claims', 'release'] };
+const canSee = (route) => !route.need || can(route.need);
+// Office accounts can't report lost items, so the report page reads as "Log a found item" for them
+const officeView = (r) => !can('reportLost') && r.officeTitle;
+const titleOf = (r) => (officeView(r) ? r.officeTitle : r.title);
+const labelOf = (r) => (officeView(r) ? r.officeLabel : r.label ?? r.title);
+const tabLabelOf = (r) => (officeView(r) ? r.officeTabLabel : r.tabLabel ?? r.label ?? r.title);
 const go = (path) => { location.hash = `#/${path}`; };
 
 function parseHash() {
@@ -993,7 +999,9 @@ async function renderNav() {
     return n ? `<span class="nav__badge">${n > 9 ? '9+' : n}</span>` : '';
   };
   const link = (key, r) => `<a class="nav__link" href="#/${key}" ${key === current ? 'aria-current="page"' : ''}>
-      ${icon(r.icon)}<span>${esc(r.label ?? r.title)}</span>${badge(r)}</a>`;
+      ${icon(r.icon)}<span>${esc(labelOf(r))}</span>${badge(r)}</a>`;
+  const tab = (k, r) => `
+    <a href="#/${k}" ${k === current ? 'aria-current="page"' : ''}>${icon(r.icon)}<span>${esc(tabLabelOf(r))}</span>${badge(r)}</a>`;
 
   const entries = Object.entries(ROUTES).filter(([, r]) => canSee(r));
   const main = entries.filter(([, r]) => r.group === 'main');
@@ -1001,9 +1009,11 @@ async function renderNav() {
   $('#nav').innerHTML = main.map(([k, r]) => link(k, r)).join('')
     + (office.length ? `<p class="nav__group">Office</p>${office.map(([k, r]) => link(k, r)).join('')}` : '');
 
-  // Mobile bottom tabs: the five everyday pages
-  $('#tabbar').innerHTML = main.map(([k, r]) => `
-    <a href="#/${k}" ${k === current ? 'aria-current="page"' : ''}>${icon(r.icon)}<span>${esc(r.label ?? r.title)}</span>${badge(r)}</a>`).join('');
+  // Mobile bottom tabs: everyday pages for the public, the office's own four plus "More" for staff
+  $('#tabbar').innerHTML = Session.isConsole
+    ? (OFFICE_TABS[Session.role] ?? OFFICE_TABS.default).filter((k) => canSee(ROUTES[k])).map((k) => tab(k, ROUTES[k])).join('')
+      + `<button type="button" data-action="open-menu" aria-controls="sidebar">${icon('menu')}<span>More</span></button>`
+    : main.map(([k, r]) => tab(k, r)).join('');
 
   const bell = $('#bell-count');
   bell.hidden = counts.unread === 0;
@@ -1028,8 +1038,8 @@ async function render() {
   }
 
   const token = ++renderToken;
-  document.title = `${route.title} | iFind QCU`;
-  $('#page-title').textContent = route.title;
+  document.title = `${titleOf(route)} | iFind QCU`;
+  $('#page-title').textContent = titleOf(route);
   closeMenu();
 
   $('#app').dataset.route = name; // lets CSS shape the shell per page before content arrives
@@ -1449,10 +1459,11 @@ function officeTiles(counts) {
 
 async function viewHome() {
   const user = Session.user;
-  const [recent, mine, counts] = await Promise.all([
+  const [recent, mine, counts, queued] = await Promise.all([
     api.catalog(),
     api.myActivity(user.user_id),
     Session.isConsole ? api.consoleCounts() : Promise.resolve(null),
+    IntakeBuffer.all(),
   ]);
   const inStorage = recent.filter((r) => ['in_custody', 'claim_pending'].includes(r.item_status));
   const openLost = mine.reports.filter((r) => r.report_type === 'lost' && r.item_status === 'open');
@@ -1480,6 +1491,7 @@ async function viewHome() {
 
   if (counts) {
     return `
+      ${pendingPanel(queued.filter((q) => q.user_id === user.user_id))}
       <section>
         <div class="section-head">
           <h2 class="greeting">Hi, ${esc(user.first_name)}</h2>
@@ -1603,15 +1615,16 @@ function reportChooser() {
 }
 
 async function viewReport(params) {
-  if (!['lost', 'found'].includes(params.type)) return reportChooser();
+  const canLost = can('reportLost');
+  if (canLost && !['lost', 'found'].includes(params.type)) return reportChooser();
   const { categories, locations } = await api.lookups();
-  const lost = params.type === 'lost';
+  const lost = canLost && params.type === 'lost';
   return `
     <form class="panel panel--narrow stack" id="report-form" novalidate>
       <input type="hidden" name="report_type" value="${lost ? 'lost' : 'found'}">
       <div class="section-head">
         <h2>${lost ? 'What did you lose?' : 'What did you find?'}</h2>
-        <a href="#/report" class="small">Change</a>
+        ${canLost ? '<a href="#/report" class="small">Change</a>' : ''}
       </div>
 
       <fieldset class="stack fieldset">
@@ -1767,7 +1780,7 @@ mounts.report = (root) => {
       await withBusy(btn, async () => {
         await IntakeBuffer.put({ uuid: uuid(), user_id: Session.user.user_id, device_id: deviceId(), queued_at: nowIso(), payload });
         toast("Saved. It'll send when you're back online.", 'warn');
-        go('mine');
+        go(can('myItems') ? 'mine' : 'home');
       });
       return;
     }
@@ -1775,12 +1788,26 @@ mounts.report = (root) => {
     await withBusy(btn, async () => {
       await api.fileReport(payload);
       toast(type === 'found' ? 'Thanks! Please bring the item to the Lost and Found office.' : "Report sent. We'll notify you if it turns up.", 'success');
-      go('mine');
+      go(can('myItems') ? 'mine' : 'home');
     });
   });
 };
 
 /* My items */
+function pendingPanel(queued) {
+  return queued.length ? `
+    <section class="panel panel--warn">
+      <div class="section-head">
+        <h2>Not sent yet</h2>
+        <button class="btn btn--small" data-action="sync-now" ${isOffline() ? 'disabled' : ''}>Send now</button>
+      </div>
+      <ul class="list">${queued.map((q) => `
+        <li><span class="list__main"><b>${esc(q.payload.item_name)}</b><span class="muted small">Saved ${fmtDateTime(q.queued_at)}</span></span>
+        <span class="badge badge--amber">Waiting for internet</span></li>`).join('')}
+      </ul>
+    </section>` : '';
+}
+
 function claimTimeline(c) {
   const steps = ['Sent', 'Checked', 'Approved', 'Picked up'];
   const reached = { pending: 1, rejected: 2, approved: 3, released: 4 }[c.claim_status];
@@ -1796,18 +1823,6 @@ async function viewMine(params) {
   const [data, queued] = await Promise.all([api.myActivity(Session.user.user_id), IntakeBuffer.all()]);
   const mineQueued = queued.filter((q) => q.user_id === Session.user.user_id);
   const tab = params.tab === 'claims' ? 'claims' : 'reports';
-
-  const pending = mineQueued.length ? `
-    <section class="panel panel--warn">
-      <div class="section-head">
-        <h2>Not sent yet</h2>
-        <button class="btn btn--small" data-action="sync-now" ${isOffline() ? 'disabled' : ''}>Send now</button>
-      </div>
-      <ul class="list">${mineQueued.map((q) => `
-        <li><span class="list__main"><b>${esc(q.payload.item_name)}</b><span class="muted small">Saved ${fmtDateTime(q.queued_at)}</span></span>
-        <span class="badge badge--amber">Waiting for internet</span></li>`).join('')}
-      </ul>
-    </section>` : '';
 
   const reports = data.reports.length
     ? `<div class="tag-grid">${data.reports.map((r) => tagCard(r)).join('')}</div>`
@@ -1826,7 +1841,7 @@ async function viewMine(params) {
     : emptyState('No claims yet', 'Found your item? Open it and tap "This is mine".', '<a class="btn btn--secondary" href="#/catalog">Browse found items</a>');
 
   return `
-    ${pending}
+    ${pendingPanel(mineQueued)}
     <section>
       ${tabsBar([
         ['reports', `My reports (${data.reports.length})`, 'mine'],
@@ -2555,7 +2570,10 @@ const ACTIONS = {
       renderNav();
     }
     if (el.dataset.report) openItem(Number(el.dataset.report));
-    else if (el.dataset.claim) go(can('reviewClaims') && find('claim', el.dataset.claim)?.claim_status === 'pending' ? 'claims' : 'mine?tab=claims');
+    else if (el.dataset.claim) {
+      if (can('reviewClaims') && find('claim', el.dataset.claim)?.claim_status === 'pending') go('claims');
+      else go(can('myItems') ? 'mine?tab=claims' : 'release');
+    }
   },
   receive: (el) => openReceive(Number(el.dataset.id)),
   review: (el) => withBusy(el, async () => {
