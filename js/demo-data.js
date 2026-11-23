@@ -34,8 +34,8 @@ function seedDemoData() {
     date_occurred: daysAgo(ago), date_reported: daysAgo(ago), item_status, is_archived: false,
   });
   const q = (report_id, question_text, expected_answer) => insert('verification_question', { report_id, question_text, expected_answer, is_required: true });
-  const custody = (report_id, received_by, storage_code, ago, category_id, status = 'retained') => insert('custody_record', {
-    report_id, received_by, storage_code, date_deposited: daysAgo(ago),
+  const custody = (report_id, received_by, ago, category_id, status = 'retained') => insert('custody_record', {
+    report_id, received_by, storage_location: CONFIG.office.storage, date_deposited: daysAgo(ago),
     retention_deadline: addDays(daysAgo(ago), retentionFor(category_id)),
     disposal_status: status, approved_by_one: null, approved_by_two: null, date_disposed: null,
   });
@@ -43,34 +43,34 @@ function seedDemoData() {
   // Found items: all turned in by office staff, so both students can claim them
   const r1 = report(5, 'found', 9, 3, 'Black folding umbrella', 'Compact black umbrella with a curved handle.', 'Initials K.M. written on the strap. One rib is bent.', 3, 'in_custody', '2nd floor hallway, beside the stairs');
   q(r1.report_id, 'What initials are written on the strap?', 'KM');
-  custody(r1.report_id, 3, 'U-01-03', 3, 9);
+  custody(r1.report_id, 3, 3, 9);
 
   const r2 = report(4, 'found', 1, 2, 'Casio scientific calculator', 'Gray Casio calculator left on a desk after class.', 'Battery cover is held with clear tape. Name sticker scratched off.', 5, 'in_custody', 'Room 304, front row desk');
   q(r2.report_id, 'What is holding the battery cover in place?', 'tape');
-  custody(r2.report_id, 3, 'E-02-01', 5, 1);
+  custody(r2.report_id, 3, 5, 1);
 
   const r3 = report(5, 'found', 2, 4, 'QCU ID with blue lanyard', 'Student ID on a blue lanyard, found on a bench.', 'Name on ID: Mark Santos.', 1, 'pending_surrender', 'Bench near the flagpole');
   q(r3.report_id, 'Whose name is printed on the ID?', 'Mark Santos');
 
   const r4 = report(5, 'found', 5, 1, 'Gray hoodie', 'Plain gray pullover hoodie, size L.', '"Batch 2025" printed on the back.', 70, 'in_custody', 'Ground floor lobby');
   q(r4.report_id, 'What is printed on the back?', 'Batch 2025');
-  custody(r4.report_id, 5, 'C-03-11', 70, 5);
+  custody(r4.report_id, 5, 70, 5);
 
   const r5 = report(4, 'found', 7, 3, 'Green stainless tumbler', 'Green stainless steel tumbler, about 900 mL.', 'Cat sticker near the bottom. Dent on the lid.', 2, 'in_custody', 'Room 201, under the teacher\'s table');
   q(r5.report_id, 'What sticker is on the tumbler?', 'cat');
-  custody(r5.report_id, 4, 'T-01-07', 2, 7);
+  custody(r5.report_id, 4, 2, 7);
 
   const r6 = report(3, 'found', 1, 2, 'USB flash drive', 'Small black USB flash drive left in a computer lab port.', 'SanDisk 32 GB. Has a folder named "CC105 Project".', 8, 'claim_pending', 'Computer lab, 4th floor, PC 12');
   const q6a = q(r6.report_id, 'What brand is the flash drive?', 'SanDisk');
   const q6b = q(r6.report_id, 'Name one folder saved on it.', 'CC105 Project');
-  custody(r6.report_id, 3, 'E-02-04', 8, 1);
+  custody(r6.report_id, 3, 8, 1);
 
   const r7 = report(5, 'found', 6, 4, 'Motorcycle key with red keychain', 'Single motorcycle key on a red rubber keychain.', 'Keychain says "Ride safe". Honda key.', 12, 'awaiting_release', 'Near the motorcycle parking');
   const q7 = q(r7.report_id, 'What does the keychain say?', 'Ride safe');
-  custody(r7.report_id, 5, 'K-01-02', 12, 6);
+  custody(r7.report_id, 5, 12, 6);
 
   const r8 = report(3, 'found', 8, 5, 'Brown leather wallet', 'Brown bifold wallet, no cash inside.', 'Contains a library card.', 25, 'returned', 'Registrar waiting area');
-  custody(r8.report_id, 3, 'A-01-01', 25, 8, 'released');
+  custody(r8.report_id, 3, 25, 8, 'released');
 
   // Lost reports
   const l1 = report(1, 'lost', 7, 3, 'Green tumbler', 'Green stainless tumbler, left somewhere in Belmonte.', 'Has a cat sticker and a dented lid.', 2, 'open', 'One of the 2nd floor classrooms');
@@ -109,7 +109,7 @@ function seedDemoData() {
   });
   n(1, 'match', 'A found item may match your lost "Green tumbler". Take a look in the catalog.', 2, { report_id: r5.report_id });
   n(1, 'claim', 'Your claim for "USB flash drive" was received and is in review.', 1, { claim_id: c1.claim_id });
-  n(2, 'claim', 'Your claim for "Motorcycle key with red keychain" was approved. Pick it up at the Lost and Found office with your school ID.', 1, { claim_id: c2.claim_id, channel: 'email' });
+  n(2, 'claim', 'Your claim for "Motorcycle key with red keychain" was approved. Pick it up from the guard on duty at the New Academic Building. Bring your school ID.', 1, { claim_id: c2.claim_id, channel: 'email' });
   [3, 4].forEach((id) => n(id, 'claim', 'New claim to review: "USB flash drive".', 1, { claim_id: c1.claim_id }));
   [3, 4].forEach((id) => n(id, 'turnover', 'A found "QCU ID with blue lanyard" was reported. Expect a turnover.', 1, { report_id: r3.report_id }));
 
@@ -140,7 +140,7 @@ async function runPermissionCheck() {
   const ryan = userId(ROLE.STUDENT); const jellica = userId(ROLE.GUARD);
   const kasther = userId(ROLE.CUSTODIAN); const reese = userId(ROLE.ADMIN);
   const blocked = {
-    [ryan]: { 'turnoverQueue()': () => api.turnoverQueue(), 'registry()': () => api.registry(), 'pendingClaims()': () => api.pendingClaims(), 'releaseQueue()': () => api.releaseQueue(), 'matches()': () => api.matches(), 'disposalQueue()': () => api.disposalQueue(), 'hotspots()': () => api.hotspots(), 'consoleCounts()': () => api.consoleCounts(), 'syncLog()': () => api.syncLog(), 'auditLog()': () => api.auditLog(), 'receiveItem(QCU ID)': () => api.receiveItem(reportId('QCU ID with blue lanyard'), 'A-01-02'), 'reviewClaim(flash drive)': () => api.reviewClaim(flash, 'rejected', 'check'), 'releaseItem(motorcycle key)': () => api.releaseItem(keyClaim, {}), 'setMatch(tumbler)': () => api.setMatch(matchId, 'dismissed'), 'approveDisposal(hoodie)': () => api.approveDisposal(hoodie) },
+    [ryan]: { 'turnoverQueue()': () => api.turnoverQueue(), 'registry()': () => api.registry(), 'pendingClaims()': () => api.pendingClaims(), 'releaseQueue()': () => api.releaseQueue(), 'matches()': () => api.matches(), 'disposalQueue()': () => api.disposalQueue(), 'hotspots()': () => api.hotspots(), 'consoleCounts()': () => api.consoleCounts(), 'syncLog()': () => api.syncLog(), 'auditLog()': () => api.auditLog(), 'receiveItem(QCU ID)': () => api.receiveItem(reportId('QCU ID with blue lanyard')), 'reviewClaim(flash drive)': () => api.reviewClaim(flash, 'rejected', 'check'), 'releaseItem(motorcycle key)': () => api.releaseItem(keyClaim, {}), 'setMatch(tumbler)': () => api.setMatch(matchId, 'dismissed'), 'approveDisposal(hoodie)': () => api.approveDisposal(hoodie) },
     [jellica]: { 'pendingClaims()': () => api.pendingClaims(), 'matches()': () => api.matches(), 'disposalQueue()': () => api.disposalQueue(), 'reviewClaim(flash drive)': () => api.reviewClaim(flash, 'rejected', 'check'), 'setMatch(tumbler)': () => api.setMatch(matchId, 'dismissed'), 'approveDisposal(hoodie)': () => api.approveDisposal(hoodie), 'auditLog()': () => api.auditLog(), 'fileClaim(umbrella)': () => api.fileClaim(umbrella, claimInput), 'fileReport(lost)': () => api.fileReport(lostPayload) },
     [kasther]: { 'auditLog()': () => api.auditLog(), 'fileClaim(umbrella)': () => api.fileClaim(umbrella, claimInput), 'fileReport(lost)': () => api.fileReport(lostPayload) },
     [reese]: { 'approveDisposal(hoodie)': () => api.approveDisposal(hoodie), 'fileClaim(umbrella)': () => api.fileClaim(umbrella, claimInput), 'fileReport(lost)': () => api.fileReport(lostPayload) },

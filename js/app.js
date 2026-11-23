@@ -30,14 +30,13 @@ const CONFIG = {
   startingRoles: {
   },
   /*
-   * Lost and Found office details shown to students in "How pickup works"
-   * and the item window. Fill these in with the real values. Until then they
-   * show as marked placeholders, so nobody mistakes them for confirmed facts.
+   * Where items are kept and how students pick them up. Shown in "How pickup
+   * works" and the item window. An empty value leaves its sentence out.
    */
   office: {
-    name: 'Lost and Found office',
-    place: '',      // e.g. 'Ground floor, Admin Building'
-    hours: '',      // e.g. 'Monday to Friday, 8:00 AM to 5:00 PM'
+    storage: 'storage locker, New Academic Building',
+    pickup: 'the guard on duty at the New Academic Building',
+    hours: 'Any time a guard is on duty in the New Academic Building',
     reviewTime: '', // e.g. '1 to 2 school days'
   },
 };
@@ -679,18 +678,14 @@ const api = {
     .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id)), receiver: fullName(c.received_by) }))
     .sort((a, b) => b.date_deposited.localeCompare(a.date_deposited))),
 
-  receiveItem: (reportId, storageCode) => transaction((actor) => {
+  receiveItem: (reportId) => transaction((actor) => {
     requireCan(actor, 'officeWork');
-    const code = String(storageCode ?? '').trim().toUpperCase();
-    if (!/^[A-Z]-\d{2}-\d{2}$/.test(code)) throw new Error('Use the bin format letter-shelf-slot, for example E-02-05.');
     const report = find('item_report', reportId);
     if (!report || report.item_status !== 'pending_surrender') throw new Error('This item was already received.');
-    const taken = DB.custody_record.some((c) => c.storage_code === code && ['retained', 'pending_disposal'].includes(c.disposal_status));
-    if (taken) throw new Error(`Bin ${code} is already holding an item.`);
 
     const deposited = nowIso();
     insert('custody_record', {
-      report_id: report.report_id, received_by: actor, storage_code: code, date_deposited: deposited,
+      report_id: report.report_id, received_by: actor, storage_location: CONFIG.office.storage, date_deposited: deposited,
       retention_deadline: addDays(deposited, retentionFor(report.category_id)),
       disposal_status: 'retained', approved_by_one: null, approved_by_two: null, date_disposed: null,
     });
@@ -728,7 +723,7 @@ const api = {
         update('claim', other.claim_id, { claim_status: 'rejected', reviewed_by: actor, date_reviewed: nowIso(), admin_remarks: 'Another claim for this item was approved.' });
         notify(other.claimant_id, 'claim', `Your claim for "${report.item_name}" was not approved.`, { claim_id: other.claim_id, channel: 'email' });
       });
-      notify(claim.claimant_id, 'claim', `Your claim for "${report.item_name}" was approved. Pick it up at the Lost and Found office with your school ID.`, { claim_id: claim.claim_id, channel: 'email' });
+      notify(claim.claimant_id, 'claim', `Your claim for "${report.item_name}" was approved. Pick it up from ${CONFIG.office.pickup}. Bring your school ID.`, { claim_id: claim.claim_id, channel: 'email' });
     } else {
       const stillPending = DB.claim.some((c) => c.report_id === report.report_id && c.claim_status === 'pending');
       if (!stillPending) update('item_report', report.report_id, { item_status: 'in_custody' });
@@ -1186,10 +1181,8 @@ const mounts = {}; // per-route setup that runs after HTML is in the DOM
 const emptyState = (title, text = '', action = '') =>
   `<div class="empty"><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}${action ? `<div>${action}</div>` : ''}</div>`;
 
-/** An office fact from CONFIG.office, or a visibly marked placeholder until it's filled in. */
-const officeFact = (key, placeholder) => (CONFIG.office[key]
-  ? esc(CONFIG.office[key])
-  : `<span class="placeholder" title="Set CONFIG.office.${key} in js/app.js">${esc(placeholder)}</span>`);
+/** An escaped CONFIG.office value, or '' when it's empty. Callers leave the sentence out then. */
+const officeFact = (key) => esc(CONFIG.office[key] ?? '');
 
 /** The claim → check → pickup path, shown where students wonder what happens next. */
 const pickupSteps = () => `
@@ -1202,11 +1195,11 @@ const pickupSteps = () => `
       </li>
       <li>
         <b>The office checks your answers</b>
-        <span>Usually within ${officeFact('reviewTime', '[review time]')}. You’ll get a message in your Inbox either way.</span>
+        <span>${officeFact('reviewTime') ? `Usually within ${officeFact('reviewTime')}. ` : ''}You’ll get a message in your Inbox either way.</span>
       </li>
       <li>
         <b>Pick it up</b>
-        <span>Bring your school ID to the ${esc(CONFIG.office.name)}, ${officeFact('place', '[office location]')}. Open ${officeFact('hours', '[office hours]')}.</span>
+        <span>Bring your school ID to ${officeFact('pickup')}.${officeFact('hours') ? ` ${officeFact('hours')}.` : ''}</span>
       </li>
     </ol>
   </section>`;
@@ -1391,10 +1384,10 @@ const tabsBar = (items, active) => `
 
 /** Where an item physically is, in plain words, for statuses that need it. */
 const STATUS_WHERE = {
-  pending_surrender: 'Not at the Lost and Found office yet',
-  in_custody: 'At the Lost and Found office',
-  claim_pending: 'At the Lost and Found office',
-  awaiting_release: 'At the Lost and Found office, ready to pick up',
+  pending_surrender: 'Not in storage yet',
+  in_custody: 'In the storage locker, New Academic Building',
+  claim_pending: 'In the storage locker, New Academic Building',
+  awaiting_release: 'In the storage locker, New Academic Building, ready to pick up',
 };
 
 /** "Your claim: Being checked" (one wording for the viewer's own claim, everywhere). */
@@ -1477,7 +1470,7 @@ async function viewHome() {
   const recentBlock = `
     <section>
       <div class="section-head">
-        <div><h2>Recently found</h2><p class="small">Kept at the Lost and Found office.</p></div>
+        <div><h2>Recently found</h2><p class="small">Kept in the storage locker at the New Academic Building.</p></div>
         <a href="#/catalog">Browse all found items</a>
       </div>
       ${inStorage.length
@@ -1787,7 +1780,7 @@ mounts.report = (root) => {
 
     await withBusy(btn, async () => {
       await api.fileReport(payload);
-      toast(type === 'found' ? 'Thanks! Please bring the item to the Lost and Found office.' : "Report sent. We'll notify you if it turns up.", 'success');
+      toast(type === 'found' ? 'Thanks! Please hand the item to the guard on duty at the New Academic Building.' : "Report sent. We'll notify you if it turns up.", 'success');
       go(can('myItems') ? 'mine' : 'home');
     });
   });
@@ -1835,7 +1828,7 @@ async function viewMine(params) {
         ${statusBadge(c.claim_status, CLAIM_STATUS)}
       </div>
       ${claimTimeline(c)}
-      ${c.claim_status === 'approved' ? '<p class="note" style="margin-top:12px">Ready! Bring your school ID to the Lost and Found office.</p>' : ''}
+      ${c.claim_status === 'approved' ? `<p class="note" style="margin-top:12px">Ready! Bring your school ID to ${esc(CONFIG.office.pickup)}.</p>` : ''}
       ${c.admin_remarks && c.claim_status !== 'approved' ? `<p class="small" style="margin-top:12px"><b>Note from the office:</b> ${esc(c.admin_remarks)}</p>` : ''}
     </article>`).join('')
     : emptyState('No claims yet', 'Found your item? Open it and tap "This is mine".', '<a class="btn btn--secondary" href="#/catalog">Browse found items</a>');
@@ -1893,12 +1886,11 @@ async function viewRegistry(params) {
   const rows = params.tab === 'all' ? registry : stored;
   return `<section>${tabs}
     ${rows.length ? `<div class="table-wrap"><table>
-      <thead><tr><th>Bin</th><th>Item</th><th>Received</th><th>Keep until</th><th>Status</th></tr></thead>
+      <thead><tr><th>Item</th><th>Received</th><th>Keep until</th><th>Status</th></tr></thead>
       <tbody>${rows.map((c) => `<tr>
-        <td class="code">${esc(c.storage_code)}</td>
         <td><a href="#" data-action="open-item" data-id="${c.report_id}">${esc(c.item.item_name)}</a></td>
         <td>${fmtDate(c.date_deposited)}<br><span class="muted">by ${esc(c.receiver)}</span></td>
-        <td>${fmtDate(c.retention_deadline)}</td>
+        <td>${fmtDate(c.retention_deadline)}${params.tab !== 'all' && daysUntil(c.retention_deadline) < 0 ? ' <span class="badge badge--amber">Overdue</span>' : ''}</td>
         <td>${statusBadge(c.disposal_status, DISPOSAL_STATUS)}</td>
       </tr>`).join('')}</tbody></table></div>`
       : emptyState('Storage is empty')}
@@ -1964,7 +1956,7 @@ async function viewRelease(params) {
     return `<section>${tabs}
       ${ready.length ? `<ul class="list panel">${ready.map((c) => `
         <li><span class="list__main"><b>${esc(c.item.item_name)}</b>
-          <span class="muted small">For ${esc(c.claimant.first_name)} ${esc(c.claimant.last_name)}, bin <span class="code">${esc(c.item.custody?.storage_code ?? '—')}</span></span></span>
+          <span class="muted small">For ${esc(c.claimant.first_name)} ${esc(c.claimant.last_name)}</span></span>
           <button class="btn btn--small" data-action="release" data-id="${c.claim_id}">Release</button></li>`).join('')}</ul>`
         : emptyState('No one is waiting')}
     </section>`;
@@ -2020,9 +2012,8 @@ async function viewDisposal() {
   const due = rows.filter((r) => r.daysLeft < 0);
   const soon = rows.filter((r) => r.daysLeft >= 0 && r.daysLeft <= 30);
   const table = (list, actionable) => `<div class="table-wrap"><table>
-    <thead><tr><th>Bin</th><th>Item</th><th>Keep until</th>${actionable ? '<th>Approvals</th><th></th>' : ''}</tr></thead>
+    <thead><tr><th>Item</th><th>Keep until</th>${actionable ? '<th>Approvals</th><th></th>' : ''}</tr></thead>
     <tbody>${list.map((r) => `<tr>
-      <td class="code">${esc(r.storage_code)}</td>
       <td>${esc(r.item.item_name)}</td>
       <td>${fmtDate(r.retention_deadline)}<br><span class="muted">${r.daysLeft < 0 ? `${Math.abs(r.daysLeft)} days ago` : `in ${r.daysLeft} days`}</span></td>
       ${actionable ? `<td>${r.approverOne ? `1 of 2 <span class="muted">(${esc(r.approverOne)})</span>` : '0 of 2'}</td>
@@ -2031,8 +2022,8 @@ async function viewDisposal() {
 
   return `
     <section>
-      <div class="section-head"><h2>Ready to dispose</h2><span class="muted small">Needs 2 different approvers</span></div>
-      ${due.length ? table(due, true) : emptyState('Nothing to dispose')}
+      <div class="section-head"><h2>Ready to dispose</h2><span class="muted small">${can('approveDisposal') ? 'Needs 2 different approvers' : 'Two different custodians must approve.'}</span></div>
+      ${due.length ? table(due, can('approveDisposal')) : emptyState('Nothing to dispose')}
     </section>
     ${soon.length ? `<section><div class="section-head"><h2>Coming up</h2></div>${table(soon, false)}</section>` : ''}`;
 }
@@ -2276,15 +2267,15 @@ async function openItem(id) {
   const seeClaim = '<button type="button" class="btn btn--secondary" data-action="go" data-to="mine?tab=claims">See your claim</button>';
   let action = '';
   if (myClaim?.claim_status === 'approved') {
-    action = `<p class="modal__hint small">Ready for pickup. Bring your school ID to the ${esc(CONFIG.office.name)}, ${officeFact('place', '[office location]')}.</p>${seeClaim}`;
+    action = `<p class="modal__hint small">Ready for pickup. Bring your school ID to ${officeFact('pickup')}.</p>${seeClaim}`;
   } else if (claimable && myPending) {
-    action = `<p class="modal__hint small">The office is checking your answers, usually within ${officeFact('reviewTime', '[review time]')}. You’ll get a message in your Inbox.</p>${seeClaim}`;
+    action = `<p class="modal__hint small">The office is checking your answers${officeFact('reviewTime') ? `, usually within ${officeFact('reviewTime')}` : ''}. You’ll get a message in your Inbox.</p>${seeClaim}`;
   } else if (claimable) {
     action = `<p class="modal__hint small">Next, you’ll answer a few questions only the owner would know, so the office can confirm it’s yours.</p>
       <button class="btn" data-action="start-claim" data-id="${item.report_id}">This is mine</button>`;
   }
   else if (isFinder && item.report_type === 'found') action = '<p class="note">You turned this item in.</p>';
-  else if (item.item_status === 'pending_surrender') action = "<p class=\"note\">Not at the office yet. Check back soon.</p>";
+  else if (item.item_status === 'pending_surrender') action = "<p class=\"note\">Not in storage yet. Check back soon.</p>";
 
   const showPrivate = item.distinguishing_marks !== undefined;
   openModal(`
@@ -2299,7 +2290,7 @@ async function openItem(id) {
       <dt>Date</dt><dd>${fmtDate(item.date_occurred)}</dd>
       <dt>Description</dt><dd>${esc(item.item_description || '—')}</dd>
       ${item.reporter ? `<dt>Reported by</dt><dd>${esc(item.reporter)}</dd>` : ''}
-      ${item.custody ? `<dt>Storage</dt><dd>Bin <span class="code">${esc(item.custody.storage_code)}</span>, until ${fmtDate(item.custody.retention_deadline)}</dd>` : ''}
+      ${item.custody ? `<dt>Storage</dt><dd>${esc(item.custody.storage_location)}, until ${fmtDate(item.custody.retention_deadline)}</dd>` : ''}
     </dl>
     ${showPrivate ? `<div class="private"><b>Hidden details</b>${can('seePrivate') ? '' : ' <span class="optional">only you and the office can see this</span>'}<br>${esc(item.distinguishing_marks || 'None')}
       ${item.questions.length && item.questions[0].expected_answer !== undefined ? `<br><br><b>Security questions</b><br>${item.questions.map((q) => `${esc(q.question_text)} <span class="muted">(${esc(q.expected_answer)})</span>`).join('<br>')}` : ''}</div>` : ''}
@@ -2359,34 +2350,18 @@ function openReceive(id) {
     ${modalHead(`Receive: ${item.item_name}`, `From ${esc(item.reporter)}`)}
     <form id="receive-form" class="stack" novalidate>
       ${can('seePrivate') ? `<div class="private"><b>Hidden details</b><br>${esc(item.distinguishing_marks || 'None given.')}</div>` : ''}
-      <label class="field"><span class="field__label">Storage bin</span>
-        <input type="text" name="code" required placeholder="E-02-05" autocomplete="off" style="text-transform:uppercase">
-        <span class="field__hint">Format: E-02-05</span></label>
       <div class="modal__foot">
         <button type="button" class="btn btn--secondary" data-action="close-modal">Cancel</button>
-        <button type="submit" class="btn" id="receive-submit">Save</button>
+        <button type="submit" class="btn" id="receive-submit">Receive into storage</button>
       </div>
     </form>`, (root) => {
     const form = $('#receive-form', root);
-    const v = wireValidation(form, {
-      code: (val) => (!val ? 'Enter the storage bin.'
-        : /^[A-Z]-\d{2}-\d{2}$/.test(val.toUpperCase()) ? '' : 'Use letter-shelf-slot, for example E-02-05.'),
-    });
-    form.code.focus();
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!v.validateAll()) return;
       await withBusy($('#receive-submit', form), async () => {
-        try {
-          await api.receiveItem(id, form.code.value);
-        } catch (err) {
-          // e.g. "Bin E-02-05 is already holding an item." belongs on the bin field, not in a toast
-          v.setError('code', err.message);
-          form.code.focus();
-          return;
-        }
+        await api.receiveItem(id);
         closeModal();
-        toast(`Stored in bin ${form.code.value.toUpperCase()}.`, 'success');
+        toast('Received into storage.', 'success');
         refresh();
       });
     });
@@ -2441,7 +2416,7 @@ function openRelease(claimId) {
   const claimant = find('user', claim.claimant_id);
   const item = reportView(find('item_report', claim.report_id));
   openModal(`
-    ${modalHead(`Release: ${item.item_name}`, `Bin <span class="code">${esc(item.custody?.storage_code ?? '—')}</span>`)}
+    ${modalHead(`Release: ${item.item_name}`, esc(item.custody?.storage_location ?? '—'))}
     <form id="release-form" class="stack" novalidate>
       <div class="grid-3">
         <label class="field" style="grid-column: span 2"><span class="field__label">Claimant's full name</span>
