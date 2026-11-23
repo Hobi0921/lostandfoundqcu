@@ -11,13 +11,15 @@ Pick one on the sign-in page.
 
 | Account | Role |
 |---|---|
-| Juan Dela Cruz, Ana Reyes | Student |
-| Ramon Villanueva, Liza Mendoza | Custodian |
-| Jose Bautista | Security Guard |
-| Carla Garcia | Administrator |
+| Ryan Laxamana | Student |
+| Kasther Troi Segarra | Custodian |
+| Christien Jimenez | Custodian |
+| Loa Candaza | Student |
+| Jellica Fontanilla | Security Guard |
+| Reese Labuni | Administrator |
 
-Disposal needs two different custodians, so sign in as Ramon, approve, then sign in as Liza.
+Disposal needs two different custodians, so sign in as Kasther Troi Segarra, approve, then switch to Christien Jimenez.
 
 ## Notes
 - Sample data lives in `js/demo-data.js`. Data resets when the page reloads.
-- "Testing tools" in the sidebar can simulate going offline.
+- "Testing tools" in the sidebar has "Pretend I'm offline", "Check permissions" (tries every blocked action as the wrong role and lists what passed or failed) and "Switch demo account". Switching never reloads the page, so data is kept.

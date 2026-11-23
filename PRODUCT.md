@@ -11,9 +11,9 @@ web
 iFind QCU serves the whole Quezon City University campus, and **students and office staff count equally** when design trade-offs come up. Neither side's workflow should be made worse to help the other.
 
 - **Students and Faculty/Staff** (roles `Student`, `Faculty/Staff`): someone who has just lost something, or found something, on campus. They search items that were turned in, report lost or found items, file claims, and pick items up with their school ID. They are often anxious about a lost item and short on time between classes.
-- **Custodians** (Office of Student Affairs): manage the Lost and Found office. They receive turnovers into numbered storage bins, review claims against the verification answers, release items, review possible matches, and approve disposal.
+- **Custodians** (Office of Student Affairs): manage the Lost and Found office. They receive turnovers into the storage locker in the New Academic Building, review claims against the verification answers, release items, review possible matches, and approve disposal. They cannot report lost items or claim items.
 - **Security Guards**: receive items turned in around campus and release items to their owners. They may log turnovers away from a reliable connection.
-- **Administrators** (MIS Office): everything above, plus the activity log.
+- **Administrators** (MIS Office): everything above except approving disposal, plus the activity log. They cannot report lost items or claim items.
 
 ## Product Purpose
 
@@ -30,14 +30,14 @@ Success means:
 A campus-specific workflow, not a generic bulletin board of lost and found posts:
 
 - **Proof of ownership:** owners answer verification questions about details only they would know before a claim is approved.
-- **Tracked custody:** each item is assigned a storage bin code and carries a retention deadline set by its category.
+- **Tracked custody:** each item is assigned a storage location and carries a retention deadline set by its category.
 - **Two-person disposal:** disposing of an item requires two *different* custodians to approve it.
 - **Offline intake:** reports are saved while offline and sent automatically when the connection returns.
 - **Campus-only accounts:** sign-in is restricted to the university's `@qcu.edu.ph` Microsoft accounts.
 
 ## Operating Context
 
-- **Student flow:** report or search → (found item) turnover to the office → custody in a storage bin → the owner files a claim and answers the verification questions → a custodian reviews it → pickup at the Lost and Found office with a school ID and a signature.
+- **Student flow:** report or search → (found item) turnover to the office → custody in the storage locker → the owner files a claim and answers the verification questions → a custodian reviews it → pickup from the guard on duty at the New Academic Building with a school ID and a signature.
 - **Retention:** 180 days for Electronics, IDs and cards, and Keys; 60 days for Clothing, Tumblers and bottles, and Umbrellas; 90 days for everything else. After that, items enter the disposal queue.
 - **Campus locations:** items are tied to campus buildings (Bautista, New Academic, Belmonte, Open Grounds, Admin, Korphil) plus a free-text exact spot.
 - **Devices:** students mostly use phones; staff mostly work at a desk. Guards may log items away from a stable connection.
@@ -51,7 +51,7 @@ A campus-specific workflow, not a generic bulletin board of lost and found posts
   - The views should not need to change when that happens.
 - **Testing build:**
   - `js/demo-data.js` seeds sample accounts, items and claims.
-  - A "Testing tools" switch simulates going offline.
+  - "Testing tools" can simulate going offline, check role permissions and switch demo account without a reload.
   - Data resets when the page reloads.
   - The draft build leaves the demo data out.
 - **Authentication:** Microsoft Entra ID sign-in is simulated in this build. Roles come from the USER table, with a drafting-only `startingRoles` override in `CONFIG`.

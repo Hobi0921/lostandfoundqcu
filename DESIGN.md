@@ -281,7 +281,7 @@ Warm, restrained neutrals; one action colour; one brand surface; status as text.
 **Display Font:** Inter (with system-ui, -apple-system, Segoe UI, Roboto fallbacks)
 **Body Font:** Inter
 
-**Character:** One family carries everything, at modest weights. Hierarchy comes from size and a 600/700 weight step, not from a contrasting display face. Tabular figures keep counts, dates and bin codes aligned.
+**Character:** One family carries everything, at modest weights. Hierarchy comes from size and a 600/700 weight step, not from a contrasting display face. Tabular figures keep counts and dates aligned.
 
 ### Hierarchy
 - **Display** (700, clamp 32–48px, line-height 1.1, -0.02em): the sign-in headline only.
