@@ -1,0 +1,9 @@
+{
+  "name": "ifind-qcu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "iFind QCU, the lost and found system of Quezon City University (front-end prototype).",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -3,8 +3,8 @@
 Front end with sample accounts, items, and claims so every screen can be tried.
 
 ## Run
-Open the folder in VS Code and use Live Server on `index.html`,
-or run `python -m http.server` in this folder and open http://localhost:8000.
+In this folder, run `npm start` and open http://localhost:8000. It needs only Node.js, with nothing to install.
+Set `PORT` to use another port. You can also use VS Code's Live Server on `index.html`.
 
 ## Sample accounts
 Pick one on the sign-in page.
