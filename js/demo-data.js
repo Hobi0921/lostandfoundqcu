@@ -4,17 +4,28 @@
    The draft build leaves this file out.
 
    Account IDs:
-   1 Juan Dela Cruz     Student
-   2 Ana Reyes          Student
-   3 Ramon Villanueva   Custodian
-   4 Liza Mendoza       Custodian
-   5 Jose Bautista      Security Guard
-   6 Carla Garcia       Administrator
+   1 Ryan Laxamana           Student
+   2 Loa Candaza             Student
+   3 Kasther Troi Segarra    Custodian
+   4 Christien Jimenez       Custodian
+   5 Jellica Fontanilla      Security Guard
+   6 Reese Labuni            Administrator
 
    Building IDs: 1 Bautista, 2 New Academic, 3 Belmonte,
    4 Open Grounds (OG), 5 Admin, 6 Korphil
    ========================================================== */
 'use strict';
+
+/** Walkthrough order for the sign-in cards: [email, tip]. */
+// eslint-disable-next-line no-unused-vars
+const DEMO_GUIDE = [
+  ['ryan.laxamana@qcu.edu.ph', 'Has a flash drive claim being checked and a possible match for a lost green tumbler.'],
+  ['kasther.segarra@qcu.edu.ph', "Review Ryan's flash drive claim. Give the first disposal approval for the gray hoodie."],
+  ['christien.jimenez@qcu.edu.ph', 'Give the second disposal approval. It needs a different custodian.'],
+  ['loa.candaza@qcu.edu.ph', 'A motorcycle key claim is ready for pickup.'],
+  ['jellica.fontanilla@qcu.edu.ph', "Receive the QCU ID turnover. Release Loa's motorcycle key."],
+  ['reese.labuni@qcu.edu.ph', 'See every action in the activity log.'],
+];
 
 // eslint-disable-next-line no-unused-vars
 function seedDemoData() {
@@ -22,12 +33,12 @@ function seedDemoData() {
     role_id, institutional_email: email, school_id_no, last_name, first_name, department,
     contact_no: '09170000000', account_status: 'active', date_registered: daysAgo(200),
   });
-  u(1, 'juan.delacruz@qcu.edu.ph', '23-1234', 'Dela Cruz', 'Juan', 'BSIT');
-  u(1, 'ana.reyes@qcu.edu.ph', '22-0456', 'Reyes', 'Ana', 'BS Entrepreneurship');
-  u(3, 'r.villanueva@qcu.edu.ph', 'EMP-0107', 'Villanueva', 'Ramon', 'Office of Student Affairs');
-  u(3, 'l.mendoza@qcu.edu.ph', 'EMP-0112', 'Mendoza', 'Liza', 'Office of Student Affairs');
-  u(4, 'j.bautista@qcu.edu.ph', 'EMP-0230', 'Bautista', 'Jose', 'Security Office');
-  u(5, 'admin.ifind@qcu.edu.ph', 'EMP-0001', 'Garcia', 'Carla', 'MIS Office');
+  u(1, 'ryan.laxamana@qcu.edu.ph', '23-1234', 'Laxamana', 'Ryan', 'BSIT');
+  u(1, 'loa.candaza@qcu.edu.ph', '22-0456', 'Candaza', 'Loa', 'BS Entrepreneurship');
+  u(3, 'kasther.segarra@qcu.edu.ph', 'EMP-0107', 'Segarra', 'Kasther Troi', 'Office of Student Affairs');
+  u(3, 'christien.jimenez@qcu.edu.ph', 'EMP-0112', 'Jimenez', 'Christien', 'Office of Student Affairs');
+  u(4, 'jellica.fontanilla@qcu.edu.ph', 'EMP-0230', 'Fontanilla', 'Jellica', 'Security Office');
+  u(5, 'reese.labuni@qcu.edu.ph', 'EMP-0001', 'Labuni', 'Reese', 'MIS Office');
 
   const report = (reporter_id, report_type, category_id, location_id, item_name, item_description, distinguishing_marks, ago, item_status, location_details = '') => insert('item_report', {
     reporter_id, category_id, location_id, location_details, report_type, item_name, item_description, distinguishing_marks,
@@ -99,7 +110,7 @@ function seedDemoData() {
     ownership_statement: 'My wallet. It has my library card inside.', reviewed_by: 3, date_reviewed: daysAgo(21), admin_remarks: 'Verified.',
   });
   insert('retrieval_log', {
-    claim_id: c3.claim_id, released_by: 3, claimant_full_name: 'Juan Dela Cruz', claimant_age: 20,
+    claim_id: c3.claim_id, released_by: 3, claimant_full_name: 'Ryan Laxamana', claimant_age: 20,
     claimant_school_id: '23-1234', digital_signature: '', date_released: daysAgo(20),
   });
 
@@ -168,7 +179,7 @@ async function runPermissionCheck() {
       Session.user = find('user', Number(id));
       for (const [call, [fn, check]] of Object.entries(calls)) {
         const label = `${Session.user.first_name} (${Session.role}): ${call}`;
-        try { record(label, check(await fn())); } catch { record(label, false); }
+        try { record(label, check(await fn())); } catch (err) { record(`${label} (${err.message})`, false); }
       }
     }
   } finally { Session.user = saved; }

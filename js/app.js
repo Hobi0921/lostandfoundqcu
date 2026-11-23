@@ -1055,17 +1055,26 @@ async function render() {
 /** Re-read from the "database" after a commit (Client View Refresh). */
 const refresh = () => render();
 
+/** Sign-in cards: numbered and tipped when DEMO_GUIDE exists, else the plain list. */
+function demoCards(currentId) {
+  const users = typeof DEMO_GUIDE !== 'undefined'
+    ? DEMO_GUIDE.map(([email, tip]) => [DB.user.find((u) => u.institutional_email === email), tip])
+    : DB.user.slice(0, 6).map((u) => [u, '']);
+  return users.map(([u, tip], i) => `
+    <button type="button" class="demo-account" data-action="demo-login" data-email="${esc(u.institutional_email)}"${u.user_id === currentId ? ' aria-current="true"' : ''}>
+      ${tip ? `<span class="demo-account__step" aria-hidden="true">${i + 1}</span>` : ''}
+      <span class="demo-account__text"><b>${esc(u.first_name)} ${esc(u.last_name)}</b>${tip ? `<small>${esc(tip)}</small>` : ''}</span>
+      <span class="badge">${esc(find('role', u.role_id).role_name)}</span>
+    </button>`).join('');
+}
+
 function showLogin() {
   $('#app').hidden = true;
   $('#login-screen').hidden = false;
   document.title = 'Sign in | iFind QCU';
   const demoList = $('#demo-accounts');
   if (!demoList) return; // draft build has no demo accounts
-  demoList.innerHTML = DB.user.slice(0, 6).map((u) => `
-    <button type="button" class="demo-account" data-action="demo-login" data-email="${esc(u.institutional_email)}">
-      <b>${esc(u.first_name)} ${esc(u.last_name)}</b>
-      <span class="badge">${esc(find('role', u.role_id).role_name)}</span>
-    </button>`).join('');
+  demoList.innerHTML = demoCards();
 }
 
 function showApp() {
@@ -1073,6 +1082,9 @@ function showApp() {
   $('#app').hidden = false;
   const u = Session.user;
   $('#user-chip').innerHTML = `<b>${esc(u.first_name)} ${esc(u.last_name)}</b><span>${esc(Session.role)}</span>`;
+  const sw = $('#demo-switch');
+  if (sw) sw.innerHTML = typeof DEMO_GUIDE !== 'undefined'
+    ? '<button type="button" class="btn btn--ghost-light btn--block" data-action="switch-account">Switch demo account</button>' : '';
   updateConnectionUi();
 }
 
@@ -2504,7 +2516,11 @@ function bindTheme() {
 
 const ACTIONS = {
   'toggle-theme': () => setTheme(currentTheme() === 'light' ? 'dark' : 'light'),
-  'demo-login': (el) => signIn(el.dataset.email, el),
+  'demo-login': (el) => { if (modal().open) closeModal(); return signIn(el.dataset.email, el); },
+  'switch-account': () => {
+    closeMenu();
+    openModal(`<h2>Switch demo account</h2><div class="demo-accounts__list">${demoCards(Session.user.user_id)}</div>`);
+  },
   'sign-out': signOut,
   'check-permissions': (el) => withBusy(el, async () => {
     const { passed, failed } = await runPermissionCheck();
@@ -2626,7 +2642,7 @@ function bindGlobalEvents() {
   const loginForm = $('#login-form');
   const loginCheck = wireValidation(loginForm, {
     email: (val) => (!val ? 'Enter your QCU email address.'
-      : /^[^\s@]+@qcu\.edu\.ph$/i.test(val) ? '' : 'Use your @qcu.edu.ph email address, for example juan.delacruz@qcu.edu.ph.'),
+      : /^[^\s@]+@qcu\.edu\.ph$/i.test(val) ? '' : 'Use your @qcu.edu.ph email address, for example yourname@qcu.edu.ph.'),
   }, { summary: false, markers: false });
   loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
