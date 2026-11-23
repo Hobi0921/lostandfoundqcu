@@ -397,8 +397,11 @@ function notifyRoles(roles, notif_type, message, extra) {
     .forEach((u) => notify(u.user_id, notif_type, message, extra));
 }
 
-/** Joined read model for one report. `forStaff` controls private fields. */
-function reportView(r, forStaff = false) {
+/** Joined read model for one report. What is private depends on the viewer's role. */
+function reportView(r, viewerId = Session.user?.user_id) {
+  const role = roleOf(viewerId);
+  const seesPrivate = can('seePrivate', role) || (r.reporter_id === viewerId && can('myItems', role));
+  const isOffice = can('officeWork', role);
   const location = find('campus_location', r.location_id);
   const custody = DB.custody_record.find((c) => c.report_id === r.report_id) || null;
   const view = {
@@ -409,13 +412,13 @@ function reportView(r, forStaff = false) {
     location: [location?.building_name ?? '—', r.location_details].filter(Boolean).join(', '),
     photos: where('item_photo', (p) => p.report_id === r.report_id),
     questions: where('verification_question', (q) => q.report_id === r.report_id)
-      .map(({ question_id, question_text, is_required, expected_answer }) => (forStaff
+      .map(({ question_id, question_text, is_required, expected_answer }) => (seesPrivate
         ? { question_id, question_text, is_required, expected_answer }
         : { question_id, question_text, is_required })),
-    custody: forStaff ? custody : null,
-    reporter: forStaff ? fullName(r.reporter_id) : null,
+    custody: isOffice ? custody : null,
+    reporter: isOffice ? fullName(r.reporter_id) : null,
   };
-  if (!forStaff) delete view.distinguishing_marks; // private: used for verification only
+  if (!seesPrivate) delete view.distinguishing_marks; // private: used for verification only
   return view;
 }
 
@@ -430,7 +433,7 @@ function userMatches(userId) {
     .filter(({ lost, found }) => lost?.reporter_id === userId && lost.item_status === 'open'
       && found && !found.is_archived && ['in_custody', 'claim_pending'].includes(found.item_status))
     .sort((a, b) => (b.m.match_status === 'confirmed') - (a.m.match_status === 'confirmed') || b.m.match_score - a.m.match_score)
-    .map(({ m, lost, found }) => ({ confirmed: m.match_status === 'confirmed', lost: reportView(lost, true), found: reportView(found) }));
+    .map(({ m, lost, found }) => ({ confirmed: m.match_status === 'confirmed', lost: reportView(lost), found: reportView(found) }));
 }
 
 /** This user's live claim on an item (being checked or ready for pickup), if any. */
@@ -572,11 +575,10 @@ const api = {
       .map((r) => reportView(r));
   }),
 
-  item: (id, forStaff) => read(() => {
+  item: (id) => read(() => {
     const r = find('item_report', id);
     if (!r) throw new Error('That item no longer exists.');
-    const isOwner = r.reporter_id === Session.user.user_id;
-    return reportView(r, forStaff || isOwner);
+    return reportView(r);
   }),
 
   fileReport: (payload) => transaction((actor) => {
@@ -599,7 +601,7 @@ const api = {
   myActivity: (userId) => read(() => ({
     reports: where('item_report', (r) => r.reporter_id === userId)
       .sort((a, b) => b.date_reported.localeCompare(a.date_reported))
-      .map((r) => reportView(r, true)),
+      .map((r) => reportView(r)),
     claims: where('claim', (c) => c.claimant_id === userId)
       .sort((a, b) => b.date_filed.localeCompare(a.date_filed))
       .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id)) })),
@@ -670,10 +672,10 @@ const api = {
     disposals: DB.custody_record.filter((c) => ['retained', 'pending_disposal'].includes(c.disposal_status) && daysUntil(c.retention_deadline) < 0).length,
   })),
 
-  turnoverQueue: () => guarded('officeWork', () => where('item_report', (r) => r.item_status === 'pending_surrender').map((r) => reportView(r, true))),
+  turnoverQueue: () => guarded('officeWork', () => where('item_report', (r) => r.item_status === 'pending_surrender').map((r) => reportView(r))),
 
   registry: () => guarded('officeWork', () => DB.custody_record
-    .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id), true), receiver: fullName(c.received_by) }))
+    .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id)), receiver: fullName(c.received_by) }))
     .sort((a, b) => b.date_deposited.localeCompare(a.date_deposited))),
 
   receiveItem: (reportId, storageCode) => transaction((actor) => {
@@ -700,7 +702,7 @@ const api = {
     .map((c) => ({
       ...c,
       claimant: find('user', c.claimant_id),
-      item: reportView(find('item_report', c.report_id), true),
+      item: reportView(find('item_report', c.report_id)),
       answers: where('claim_answer', (a) => a.claim_id === c.claim_id)
         .map((a) => ({ ...a, question: find('verification_question', a.question_id) })),
       proofs: where('claim_proof', (p) => p.claim_id === c.claim_id),
@@ -737,7 +739,7 @@ const api = {
     ready: where('claim', (c) => c.claim_status === 'approved').map((c) => ({
       ...c,
       claimant: find('user', c.claimant_id),
-      item: reportView(find('item_report', c.report_id), true),
+      item: reportView(find('item_report', c.report_id)),
     })),
     history: [...DB.retrieval_log]
       .sort((a, b) => b.date_released.localeCompare(a.date_released))
@@ -783,8 +785,8 @@ const api = {
   matches: () => guarded('reviewMatches', () => DB.match_suggestion
     .map((m) => ({
       ...m,
-      lost: reportView(find('item_report', m.lost_report_id), true),
-      found: reportView(find('item_report', m.found_report_id), true),
+      lost: reportView(find('item_report', m.lost_report_id)),
+      found: reportView(find('item_report', m.found_report_id)),
     }))
     .sort((a, b) => (a.match_status === 'suggested' ? -1 : 1) - (b.match_status === 'suggested' ? -1 : 1) || b.match_score - a.match_score)),
 
@@ -805,7 +807,7 @@ const api = {
     .filter((c) => ['retained', 'pending_disposal'].includes(c.disposal_status))
     .map((c) => ({
       ...c,
-      item: reportView(find('item_report', c.report_id), true),
+      item: reportView(find('item_report', c.report_id)),
       daysLeft: daysUntil(c.retention_deadline),
       approverOne: c.approved_by_one ? fullName(c.approved_by_one) : null,
     }))
@@ -1865,7 +1867,7 @@ async function viewRegistry(params) {
   if (tab === 'turnover' && params.tab !== 'all') {
     return `<section>${tabs}
       ${queue.length ? `<ul class="list panel">${queue.map((r) => `
-        <li><button type="button" class="list__main list__link" data-action="open-item" data-id="${r.report_id}" data-staff="1">
+        <li><button type="button" class="list__main list__link" data-action="open-item" data-id="${r.report_id}">
             <b>${esc(r.item_name)}</b>
             <span class="muted small">From ${esc(r.reporter)}, found at ${esc(r.location)}</span></button>
           <button class="btn btn--small" data-action="receive" data-id="${r.report_id}">Receive</button></li>`).join('')}</ul>`
@@ -1879,7 +1881,7 @@ async function viewRegistry(params) {
       <thead><tr><th>Bin</th><th>Item</th><th>Received</th><th>Keep until</th><th>Status</th></tr></thead>
       <tbody>${rows.map((c) => `<tr>
         <td class="code">${esc(c.storage_code)}</td>
-        <td><a href="#" data-action="open-item" data-id="${c.report_id}" data-staff="1">${esc(c.item.item_name)}</a></td>
+        <td><a href="#" data-action="open-item" data-id="${c.report_id}">${esc(c.item.item_name)}</a></td>
         <td>${fmtDate(c.date_deposited)}<br><span class="muted">by ${esc(c.receiver)}</span></td>
         <td>${fmtDate(c.retention_deadline)}</td>
         <td>${statusBadge(c.disposal_status, DISPOSAL_STATUS)}</td>
@@ -1975,8 +1977,8 @@ async function viewMatches() {
   const done = matches.filter((m) => m.match_status !== 'suggested');
   const pair = (m) => `
     <span class="pair">
-      <a href="#" data-action="open-item" data-id="${m.lost.report_id}" data-staff="1"><span class="muted small">Lost</span><b>${esc(m.lost.item_name)}</b></a>
-      <a href="#" data-action="open-item" data-id="${m.found.report_id}" data-staff="1"><span class="muted small">Found</span><b>${esc(m.found.item_name)}</b></a>
+      <a href="#" data-action="open-item" data-id="${m.lost.report_id}"><span class="muted small">Lost</span><b>${esc(m.lost.item_name)}</b></a>
+      <a href="#" data-action="open-item" data-id="${m.found.report_id}"><span class="muted small">Found</span><b>${esc(m.found.item_name)}</b></a>
     </span>`;
 
   return `
@@ -2241,16 +2243,15 @@ const modalHead = (title, sub = '') => `
     </button>
   </div>`;
 
-async function openItem(id, staffView) {
-  const forStaff = staffView && Session.isConsole;
+async function openItem(id) {
   let item;
-  try { item = await api.item(id, forStaff); } catch (err) { toast(err.message, 'error'); return; }
+  try { item = await api.item(id); } catch (err) { toast(err.message, 'error'); return; }
 
   const me = Session.user.user_id;
   const isFinder = item.reporter_id === me;
   const myClaim = activeClaimOn(item.report_id, me);
   const myPending = myClaim?.claim_status === 'pending';
-  const claimable = item.report_type === 'found' && ['in_custody', 'claim_pending'].includes(item.item_status) && !isFinder;
+  const claimable = item.report_type === 'found' && ['in_custody', 'claim_pending'].includes(item.item_status) && !isFinder && can('claim');
   // Matches in both directions: this found item may be one of mine, or this lost report of mine may have been found
   const matches = userMatches(me);
   const mayBeMine = item.report_type === 'found' && !myClaim ? matches.find((x) => x.found.report_id === item.report_id) : null;
@@ -2285,7 +2286,7 @@ async function openItem(id, staffView) {
       ${item.reporter ? `<dt>Reported by</dt><dd>${esc(item.reporter)}</dd>` : ''}
       ${item.custody ? `<dt>Storage</dt><dd>Bin <span class="code">${esc(item.custody.storage_code)}</span>, until ${fmtDate(item.custody.retention_deadline)}</dd>` : ''}
     </dl>
-    ${showPrivate ? `<div class="private"><b>Hidden details</b>${forStaff ? '' : ' <span class="optional">only you and the office can see this</span>'}<br>${esc(item.distinguishing_marks || 'None')}
+    ${showPrivate ? `<div class="private"><b>Hidden details</b>${can('seePrivate') ? '' : ' <span class="optional">only you and the office can see this</span>'}<br>${esc(item.distinguishing_marks || 'None')}
       ${item.questions.length && item.questions[0].expected_answer !== undefined ? `<br><br><b>Security questions</b><br>${item.questions.map((q) => `${esc(q.question_text)} <span class="muted">(${esc(q.expected_answer)})</span>`).join('<br>')}` : ''}</div>` : ''}
     <div class="modal__foot">${action}</div>`);
 }
@@ -2338,11 +2339,11 @@ function startClaim(id) {
 }
 
 function openReceive(id) {
-  const item = reportView(find('item_report', id), true);
+  const item = reportView(find('item_report', id));
   openModal(`
     ${modalHead(`Receive: ${item.item_name}`, `From ${esc(item.reporter)}`)}
     <form id="receive-form" class="stack" novalidate>
-      <div class="private"><b>Hidden details</b><br>${esc(item.distinguishing_marks || 'None given.')}</div>
+      ${can('seePrivate') ? `<div class="private"><b>Hidden details</b><br>${esc(item.distinguishing_marks || 'None given.')}</div>` : ''}
       <label class="field"><span class="field__label">Storage bin</span>
         <input type="text" name="code" required placeholder="E-02-05" autocomplete="off" style="text-transform:uppercase">
         <span class="field__hint">Format: E-02-05</span></label>
@@ -2423,7 +2424,7 @@ function signaturePad(canvas) {
 function openRelease(claimId) {
   const claim = find('claim', claimId);
   const claimant = find('user', claim.claimant_id);
-  const item = reportView(find('item_report', claim.report_id), true);
+  const item = reportView(find('item_report', claim.report_id));
   openModal(`
     ${modalHead(`Release: ${item.item_name}`, `Bin <span class="code">${esc(item.custody?.storage_code ?? '—')}</span>`)}
     <form id="release-form" class="stack" novalidate>
@@ -2528,7 +2529,7 @@ const ACTIONS = {
   go: (el) => { closeModal(); go(el.dataset.to); },
   // Routing lives in the URL hash, so the skip link moves focus instead of following its href
   'skip-to-content': () => { const view = $('#view'); view.focus(); view.scrollIntoView({ block: 'start' }); },
-  'open-item': (el) => openItem(Number(el.dataset.id), el.dataset.staff === '1'),
+  'open-item': (el) => openItem(Number(el.dataset.id)),
   'start-claim': (el) => startClaim(Number(el.dataset.id)),
   'add-question': () => {
     const list = $('#question-list');
@@ -2553,7 +2554,7 @@ const ACTIONS = {
       el.classList.remove('is-unread');
       renderNav();
     }
-    if (el.dataset.report) openItem(Number(el.dataset.report), Session.isConsole);
+    if (el.dataset.report) openItem(Number(el.dataset.report));
     else if (el.dataset.claim) go(can('reviewClaims') && find('claim', el.dataset.claim)?.claim_status === 'pending' ? 'claims' : 'mine?tab=claims');
   },
   receive: (el) => openReceive(Number(el.dataset.id)),
