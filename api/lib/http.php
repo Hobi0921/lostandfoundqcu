@@ -19,6 +19,9 @@ function handle_request(array $server, string $body, callable $dbFactory): array
     }
     try { $db = $dbFactory(); } catch (PDOException) {
         return [503, fail_payload('The database is not running. Start MySQL in XAMPP.')];
+    } catch (Throwable $e) {
+        error_log((string)$e);
+        return [500, fail_payload('Something went wrong. Try again.')];
     }
     try {
         $actor = current_actor($db);

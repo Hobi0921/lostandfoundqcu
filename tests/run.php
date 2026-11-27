@@ -164,6 +164,8 @@ test('auth: handle_request guards', function () {
     assert_eq(handle_request(['QUERY_STRING' => 'action=nope'] + $post, '', $nodb)[0], 404);
     assert_eq(handle_request($post, '"x"', $nodb)[0], 400);
     assert_eq(handle_request($post, '{bad', $nodb)[0], 400);
+    $broken = fn() => throw new RuntimeException('config.php is missing.');
+    assert_eq(handle_request($post, '{}', $broken), [500, ['ok' => false, 'error' => 'Something went wrong. Try again.']]);
     assert_eq(handle_request($post, '{}', $nodb), [503, ['ok' => false, 'error' => 'The database is not running. Start MySQL in XAMPP.']]);
 });
 
