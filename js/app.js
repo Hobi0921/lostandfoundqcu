@@ -498,6 +498,7 @@ function sessionEnded() {
   if (!Session.user) return;
   Session.clear();
   renderToken++; // stale renders drop their results
+  modalLocked = false; // a locked modal would otherwise stay open over the sign-in page
   closeModal();
   showLogin('Your session ended. Sign in again.');
 }
