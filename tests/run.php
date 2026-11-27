@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/lib.php';
+require_once __DIR__ . '/../api/index.php';
+require_once __DIR__ . '/../router.php';
 
 // ---- seed ----
 $names = ['Black folding umbrella', 'Casio scientific calculator', 'QCU ID with blue lanyard', 'Gray hoodie', 'Green stainless tumbler',
@@ -70,5 +72,118 @@ test('seed: records match seedDemoData', function () {
         [1, 'match', 'in_app', 5, null], [1, 'claim', 'in_app', null, 1], [2, 'claim', 'email', null, 2], [3, 'claim', 'in_app', null, 1], [4, 'claim', 'in_app', null, 1],
         [3, 'turnover', 'in_app', 3, null], [4, 'turnover', 'in_app', 3, null], [5, 'turnover', 'in_app', 3, null]], 'notifications');
     assert_eq($db->query('SELECT school_id_no FROM `user` ORDER BY user_id')->fetchAll(PDO::FETCH_COLUMN), ['25-9001', '25-9002', 'EMP-0107', 'EMP-0112', 'EMP-0230', 'EMP-0001'], 'school ids');
+});
+// ---- auth ----
+$pw = fn(string $email) => config()['demo_passwords'][$email];
+$ryan = 'laxamana.25-9001@qcu.edu.ph';
+
+test('auth: correct password signs in with role and permissions', function () use ($pw, $ryan) {
+    $db = fresh_db();
+    $r = action_signIn($db, null, ['email' => $ryan, 'password' => $pw($ryan)]);
+    assert_eq($r['user']['user_id'], 1);
+    assert_eq($r['role'], 'Student');
+    $c = $r['can']; sort($c);
+    assert_eq($c, ['claim', 'logFound', 'myItems', 'reportLost']);
+    assert_eq(array_key_exists('password_hash', $r['user']), false);
+    assert_eq($_SESSION['user_id'], 1);
+});
+
+test('auth: wrong email and wrong password give the same message', function () use ($ryan) {
+    $db = fresh_db();
+    assert_throws(fn() => action_signIn($db, null, ['email' => $ryan, 'password' => 'nope']), 400, 'Wrong email or password.');
+    assert_throws(fn() => action_signIn($db, null, ['email' => 'nobody@qcu.edu.ph', 'password' => 'nope']), 400, 'Wrong email or password.');
+    assert_throws(fn() => action_signIn($db, null, ['email' => ['x'], 'password' => null]), 400, 'Wrong email or password.');
+});
+
+test('auth: five wrong tries lock the email for 15 minutes', function () use ($pw, $ryan) {
+    $db = fresh_db();
+    for ($i = 0; $i < 5; $i++) assert_throws(fn() => action_signIn($db, null, ['email' => $ryan, 'password' => 'bad']), 400, 'Wrong email or password.');
+    assert_throws(fn() => action_signIn($db, null, ['email' => $ryan, 'password' => $pw($ryan)]), 429, 'Too many tries. Wait 15 minutes and try again.');
+    $db->exec('UPDATE sign_in_attempt SET attempted_at = attempted_at - INTERVAL 16 MINUTE');
+    assert_eq(action_signIn($db, null, ['email' => $ryan, 'password' => $pw($ryan)])['user']['user_id'], 1);
+    assert_eq((int)$db->query('SELECT COUNT(*) FROM sign_in_attempt')->fetchColumn(), 0);
+});
+
+test('auth: email in any case signs in', function () use ($pw, $ryan) {
+    $db = fresh_db();
+    assert_eq(action_signIn($db, null, ['email' => ' LAXAMANA.25-9001@QCU.EDU.PH ', 'password' => $pw($ryan)])['user']['user_id'], 1);
+});
+
+test('auth: suspended account is refused after the right password', function () use ($pw, $ryan) {
+    $db = fresh_db();
+    $db->exec("UPDATE `user` SET account_status = 'suspended' WHERE user_id = 1");
+    assert_throws(fn() => action_signIn($db, null, ['email' => $ryan, 'password' => $pw($ryan)]), 403, 'This account is suspended. Contact the MIS Office.');
+    assert_throws(fn() => action_signIn($db, null, ['email' => $ryan, 'password' => 'bad']), 400, 'Wrong email or password.');
+});
+
+test('auth: can() and require_can()', function () {
+    $db = fresh_db();
+    assert_eq(can(actor($db, 6), 'approveDisposal'), false);
+    assert_eq(can(actor($db, 3), 'approveDisposal'), true);
+    assert_eq(can(null, 'claim'), false);
+    assert_eq(can(actor($db, 3), 'nonsense'), false);
+    assert_throws(fn() => require_can(null, 'claim'), 401, 'Sign in first.');
+    assert_throws(fn() => require_can(actor($db, 1), 'auditLog'), 403, DENIED);
+});
+
+test('auth: actions_for_role pins the permission table', function () {
+    $office = ['logFound', 'officeWork', 'seePrivate', 'reviewClaims', 'reviewMatches', 'viewDisposal'];
+    $expect = [
+        'Student' => ['reportLost', 'logFound', 'claim', 'myItems'],
+        'Faculty/Staff' => ['reportLost', 'logFound', 'claim', 'myItems'],
+        'Custodian' => [...$office, 'approveDisposal'],
+        'Security Guard' => ['logFound', 'officeWork'],
+        'Administrator' => [...$office, 'auditLog'],
+    ];
+    foreach ($expect as $role => $list) assert_eq(actions_for_role($role), $list, $role);
+});
+
+test('auth: cookie_secure', function () {
+    assert_eq(cookie_secure(['REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_PROTO' => 'https']), true);
+    assert_eq(cookie_secure(['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_PROTO' => 'https']), false);
+    assert_eq(cookie_secure(['HTTPS' => 'on']), true);
+    assert_eq(cookie_secure([]), false);
+});
+
+test('auth: stale session is cleared', function () {
+    $db = fresh_db();
+    $_SESSION = ['user_id' => 1, 'email' => 'someone.else@qcu.edu.ph'];
+    assert_eq(current_actor($db), null);
+    assert_eq($_SESSION, []);
+    $_SESSION = ['user_id' => 1, 'email' => 'laxamana.25-9001@qcu.edu.ph'];
+    assert_eq(current_actor($db)['role_name'], 'Student');
+});
+
+test('auth: handle_request guards', function () {
+    $post = ['REQUEST_METHOD' => 'POST', 'QUERY_STRING' => 'action=me'];
+    $nodb = fn() => throw new PDOException('down');
+    assert_eq(handle_request($post, '', $nodb), [400, ['ok' => false, 'error' => 'Bad request.']]);
+    $post['HTTP_X_IFIND'] = '1';
+    assert_eq(handle_request(['REQUEST_METHOD' => 'GET'] + $post, '', $nodb)[0], 405);
+    assert_eq(handle_request(['QUERY_STRING' => 'action[]=x'] + $post, '', $nodb)[0], 404);
+    assert_eq(handle_request(['QUERY_STRING' => 'action=nope'] + $post, '', $nodb)[0], 404);
+    assert_eq(handle_request($post, '"x"', $nodb)[0], 400);
+    assert_eq(handle_request($post, '{bad', $nodb)[0], 400);
+    assert_eq(handle_request($post, '{}', $nodb), [503, ['ok' => false, 'error' => 'The database is not running. Start MySQL in XAMPP.']]);
+});
+
+test('auth: handle_request me and signOut', function () {
+    $db = fresh_db();
+    $post = ['REQUEST_METHOD' => 'POST', 'HTTP_X_IFIND' => '1', 'QUERY_STRING' => 'action=me', 'REMOTE_ADDR' => '127.0.0.1'];
+    [$s, $p] = handle_request($post, '', fn() => $db);
+    assert_eq([$s, $p['ok'], $p['data']['user'], $p['data']['can']], [200, true, null, []]);
+    [$s, $p] = handle_request(['QUERY_STRING' => 'action=signOut'] + $post, '', fn() => $db);
+    assert_eq([$s, $p], [200, ['ok' => true, 'data' => null]]);
+});
+
+// ---- router ----
+test('router: private paths are blocked, public ones are not', function () {
+    // Paths are given raw (as REQUEST_URI sends them); the router decodes once, like this.
+    $blocked = ['/config.php', '/config.php::$DATA', '/config.php%3A%3A$DATA', '/GIT~1/config', '/SUPERP~1/x', '/CONFIG.PHP', '/Database/seed.php',
+        '/database%5Cseed.php', '/x/..%2fconfig.php', '/x/..%5Cconfig.php', '//config.php', '//database//seed.php', '/config.php/extra',
+        '/config.php.', '/config.php%20', '/.git/config', '/.env', '/%2ehidden/x', '/uploads/a.jpg', '/tests/run.php', '/api/lib/db.php',
+        '/API/LIB/db.php', '/router.php', '/a%00b'];
+    foreach ($blocked as $p) assert_eq(router_blocks(rawurldecode($p)), true, $p);
+    foreach (['/', '/index.html', '/css/style.css', '/js/app.js', '/api/index.php', '/api/file.php'] as $p) assert_eq(router_blocks(rawurldecode($p)), false, $p);
 });
 exit(run_tests());
