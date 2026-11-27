@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/claims.php';
 require_once __DIR__ . '/lib/custody.php';
 require_once __DIR__ . '/lib/review.php';
 require_once __DIR__ . '/lib/admin.php';
+require_once __DIR__ . '/lib/selfcheck.php';
 
 const ACTIONS = ['signIn' => 'action_signIn', 'signOut' => 'action_signOut', 'me' => 'action_me'] + [
     'lookups' => 'action_lookups', 'catalog' => 'action_catalog', 'item' => 'action_item', 'fileReport' => 'action_fileReport',
@@ -23,6 +24,7 @@ const ACTIONS = ['signIn' => 'action_signIn', 'signOut' => 'action_signOut', 'me
     'releaseItem' => 'action_releaseItem', 'matches' => 'action_matches', 'setMatch' => 'action_setMatch',
     'disposalQueue' => 'action_disposalQueue', 'approveDisposal' => 'action_approveDisposal', 'hotspots' => 'action_hotspots',
     'auditLog' => 'action_auditLog', 'syncLog' => 'action_syncLog',
+    'checkPermissions' => 'action_checkPermissions', 'resetDemo' => 'action_resetDemo',
 ];
 
 /** MariaDB gives 'YYYY-MM-DD HH:MM:SS'; the screens parse ISO with new Date(), which older Safari fails on for the space form. */

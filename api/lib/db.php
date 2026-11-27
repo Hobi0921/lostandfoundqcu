@@ -2,8 +2,9 @@
 // Database access. Library code takes a PDO parameter; only entry points call db().
 date_default_timezone_set('Asia/Manila'); // php.ini says Europe/Berlin; the database runs on +08:00
 
-function config(): array {
+function config(?array $set = null): array { // $set is for tests only
     static $c;
+    if ($set !== null) $c = $set;
     if ($c === null) {
         $f = __DIR__ . '/../../config.php';
         if (!is_file($f)) throw new RuntimeException('config.php is missing. Copy config.example.php to config.php.');

@@ -191,4 +191,5 @@ test('router: private paths are blocked, public ones are not', function () {
 require_once __DIR__ . '/../api/file.php';
 require __DIR__ . "/student.php";
 require __DIR__ . "/office.php";
+require __DIR__ . "/selfcheck.php";
 exit(run_tests());
