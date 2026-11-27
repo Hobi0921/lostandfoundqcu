@@ -1,25 +1,57 @@
-# iFind QCU (testing build)
+# iFind QCU
 
-Front end with sample accounts, items, and claims so every screen can be tried.
+Lost and found system for Quezon City University: a PHP 8.2 JSON API over MySQL (XAMPP's MariaDB), with a plain HTML, CSS and JavaScript front end.
 
-## Run
-In this folder, run `npm start` and open http://localhost:8000. It needs only Node.js, with nothing to install.
-Set `PORT` to use another port. You can also use VS Code's Live Server on `index.html`.
+## Setup
+Needs XAMPP installed at `C:\xampp` (PHP 8.2) and Node.js (npm only runs the scripts, so there is nothing to `npm install`).
 
-## Sample accounts
-Pick one on the sign-in page.
+1. Start MySQL in the XAMPP Control Panel.
+2. Copy the config: `copy config.example.php config.php`.
+3. Open `config.php` and replace every `set-me` with a password. If your MySQL login is not `root` with no password, edit `db` too.
+4. `npm run db:reset`
+5. `npm start`, then open http://localhost:8000.
 
-| Account | Role |
-|---|---|
-| Ryan Laxamana | Student |
-| Kasther Troi Segarra | Custodian |
-| Christien Jimenez | Custodian |
-| Loa Candaza | Student |
-| Jellica Fontanilla | Security Guard |
-| Reese Labuni | Administrator |
+`config.php` is not in git. If it is missing, the API says so.
 
-Disposal needs two different custodians, so sign in as Kasther Troi Segarra, approve, then switch to Christien Jimenez.
+## Commands
+- `npm run db:reset` rebuilds the `ifind_qcu` database with the demo data. It does not delete photos already in `uploads/`.
+- `npm start` serves the app at http://localhost:8000.
+- `npm test` runs the tests against a separate `ifind_qcu_test` database, so demo data is never touched.
 
-## Notes
-- Sample data lives in `js/demo-data.js`. Data resets when the page reloads.
-- "Testing tools" in the sidebar has "Pretend I'm offline" and "Check permissions" (tries every blocked action as the wrong role and lists what passed or failed). The "Switch demo account" button sits just below it in the sidebar. Switching never reloads the page, so data is kept.
+## Demo accounts
+| Name | Email | Role |
+|---|---|---|
+| Ryan Laxamana | laxamana.25-9001@qcu.edu.ph | Student |
+| Loa Candaza | candaza.25-9002@qcu.edu.ph | Student |
+| Kasther Troi Segarra | k.segarra@qcu.edu.ph | Custodian |
+| Christien Jimenez | c.jimenez@qcu.edu.ph | Custodian |
+| Jellica Fontanilla | j.fontanilla@qcu.edu.ph | Security Guard |
+| Reese Labuni | r.labuni@qcu.edu.ph | Administrator |
+
+Passwords are in `config.php` (not in git).
+
+Disposal needs two different custodians: sign in as Kasther Troi Segarra, approve, sign out, then sign in as Christien Jimenez.
+
+## Testing tools
+While `'testing' => true` in `config.php`, the sidebar shows "Testing tools":
+- "Pretend I'm offline".
+- "Check permissions" tries every blocked action as the wrong role and lists what passed or failed.
+- "Reset demo data" (administrators only) restores the demo data and signs everyone out.
+
+## Defense
+1. `npm run db:reset`
+2. Set `'testing' => false` in `config.php` for the clean UI, then reload the page. This also turns off Check permissions and Reset demo data, so `npm run db:reset` is then the only reset.
+3. `npm start`
+4. In a second terminal: `cloudflared tunnel --url http://127.0.0.1:8000`
+5. Share the `https://<random>.trycloudflare.com` address it prints, or a QR code of it. The address changes on every run, so make the QR on the day.
+
+Use `127.0.0.1`, not `localhost`: the built-in server listens on IPv4 only.
+
+## Apache fallback
+`npm start` uses PHP's built-in server, which handles one request at a time. If that is too slow, serve the folder through XAMPP Apache instead:
+
+1. Link the folder into htdocs: `mklink /J C:\xampp\htdocs\ifind <path to this folder>`.
+2. Start Apache. The app is at http://localhost/ifind/.
+3. Tunnel it: `cloudflared tunnel --url http://127.0.0.1:80`, and share `https://<random>.trycloudflare.com/ifind/`.
+
+The committed `.htaccess` files block `config.php`, `config.example.php`, `router.php`, dot-folders such as `.git`, and everything in `api/lib`, `database`, `tests` and `uploads` (photos are served through `api/file.php`). They do nothing under `npm start`, where `router.php` does the blocking. If the rules do not work, check `AllowOverride All` for htdocs in `httpd.conf`.
