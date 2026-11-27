@@ -49,4 +49,26 @@ test('seed: reset refuses other databases and survives a second run', function (
     assert_eq((int)fresh_db()->query('SELECT COUNT(*) FROM `user`')->fetchColumn(), 6);
 });
 
+test('seed: records match seedDemoData', function () {
+    $db = fresh_db();
+    $all = fn(string $sql) => array_map('array_values', $db->query($sql)->fetchAll());
+    assert_eq($all('SELECT reporter_id, report_type, category_id, location_id, item_status FROM item_report ORDER BY report_id'), [
+        [5, 'found', 9, 3, 'in_custody'], [4, 'found', 1, 2, 'in_custody'], [5, 'found', 2, 4, 'pending_surrender'], [5, 'found', 5, 1, 'in_custody'],
+        [4, 'found', 7, 3, 'in_custody'], [3, 'found', 1, 2, 'claim_pending'], [5, 'found', 6, 4, 'awaiting_release'], [3, 'found', 8, 5, 'returned'],
+        [1, 'lost', 7, 3, 'open'], [2, 'lost', 1, 4, 'open']], 'reports');
+    assert_eq($all('SELECT report_id, expected_answer FROM verification_question ORDER BY question_id'),
+        [[1, 'KM'], [2, 'tape'], [3, 'Mark Santos'], [4, 'Batch 2025'], [5, 'cat'], [6, 'SanDisk'], [6, 'CC105 Project'], [7, 'Ride safe']], 'questions');
+    assert_eq($all('SELECT report_id, received_by, disposal_status FROM custody_record ORDER BY custody_id'),
+        [[1, 3, 'retained'], [2, 3, 'retained'], [4, 5, 'retained'], [5, 4, 'retained'], [6, 3, 'retained'], [7, 5, 'retained'], [8, 3, 'released']], 'custody');
+    assert_eq($all('SELECT report_id, claimant_id, claim_status, reviewed_by FROM claim ORDER BY claim_id'),
+        [[6, 1, 'pending', null], [7, 2, 'approved', 3], [8, 1, 'released', 3]], 'claims');
+    assert_eq($all('SELECT claim_id, question_id, submitted_answer, is_correct FROM claim_answer ORDER BY answer_id'),
+        [[1, 6, 'Sandisk', 1], [1, 7, 'CC105 files', 0], [2, 8, 'Ride safe', 1]], 'answers');
+    assert_eq($all('SELECT lost_report_id, found_report_id, match_score, match_status FROM match_suggestion'), [[9, 5, '0.82', 'suggested']], 'match');
+    assert_eq($all('SELECT claim_id, released_by, claimant_full_name, claimant_age, claimant_school_id FROM retrieval_log'), [[3, 3, 'Ryan Laxamana', 20, '25-9001']], 'retrieval');
+    assert_eq($all('SELECT user_id, notif_type, channel, report_id, claim_id FROM notification ORDER BY notification_id'), [
+        [1, 'match', 'in_app', 5, null], [1, 'claim', 'in_app', null, 1], [2, 'claim', 'email', null, 2], [3, 'claim', 'in_app', null, 1], [4, 'claim', 'in_app', null, 1],
+        [3, 'turnover', 'in_app', 3, null], [4, 'turnover', 'in_app', 3, null], [5, 'turnover', 'in_app', 3, null]], 'notifications');
+    assert_eq($db->query('SELECT school_id_no FROM `user` ORDER BY user_id')->fetchAll(PDO::FETCH_COLUMN), ['25-9001', '25-9002', 'EMP-0107', 'EMP-0112', 'EMP-0230', 'EMP-0001'], 'school ids');
+});
 exit(run_tests());
