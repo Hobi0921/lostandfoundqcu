@@ -29,3 +29,18 @@ function db(?string $name = null): PDO {
     $name ??= config()['db']['name'];
     return $pool[$name] ??= db_connect($name);
 }
+
+/** Runs $fn as one audited write. Joins an open transaction (Task 5 wraps actions in one); otherwise owns its own. */
+function write_tx(PDO $db, array $actor, callable $fn): mixed {
+    set_audit_context($db, (int)$actor['user_id'], $_SERVER['REMOTE_ADDR'] ?? '');
+    if ($db->inTransaction()) return $fn();
+    $db->beginTransaction();
+    try {
+        $r = $fn();
+        $db->commit();
+        return $r;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $e;
+    }
+}

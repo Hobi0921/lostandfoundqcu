@@ -5,8 +5,22 @@ require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/http.php';
 require_once __DIR__ . '/lib/permissions.php';
 require_once __DIR__ . '/lib/auth.php';
+require_once __DIR__ . '/lib/items.php';
+require_once __DIR__ . '/lib/claims.php';
 
-const ACTIONS = ['signIn' => 'action_signIn', 'signOut' => 'action_signOut', 'me' => 'action_me'];
+const ACTIONS = ['signIn' => 'action_signIn', 'signOut' => 'action_signOut', 'me' => 'action_me'] + [
+    'lookups' => 'action_lookups', 'catalog' => 'action_catalog', 'item' => 'action_item', 'fileReport' => 'action_fileReport',
+    'syncBuffered' => 'action_syncBuffered', 'myMatches' => 'action_myMatches', 'myActiveClaim' => 'action_myActiveClaim',
+    'fileClaim' => 'action_fileClaim', 'myActivity' => 'action_myActivity', 'notifications' => 'action_notifications',
+    'unreadCount' => 'action_unreadCount', 'markRead' => 'action_markRead', 'markAllRead' => 'action_markAllRead',
+];
+
+/** MariaDB gives 'YYYY-MM-DD HH:MM:SS'; the screens parse ISO with new Date(), which older Safari fails on for the space form. */
+function iso_dates(mixed $v): mixed {
+    if (is_array($v)) return array_map('iso_dates', $v);
+    if (is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $v)) return str_replace(' ', 'T', $v) . '+08:00';
+    return $v;
+}
 
 if (PHP_SAPI !== 'cli') {
     start_session($_SERVER);
@@ -15,5 +29,5 @@ if (PHP_SAPI !== 'cli') {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode(iso_dates($payload), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 }

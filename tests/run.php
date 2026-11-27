@@ -188,4 +188,5 @@ test('router: private paths are blocked, public ones are not', function () {
     foreach ($blocked as $p) assert_eq(router_blocks(rawurldecode($p)), true, $p);
     foreach (['/', '/index.html', '/css/style.css', '/js/app.js', '/api/index.php', '/api/file.php'] as $p) assert_eq(router_blocks(rawurldecode($p)), false, $p);
 });
+require __DIR__ . "/student.php";
 exit(run_tests());
