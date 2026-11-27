@@ -1,15 +1,6 @@
 <?php
 require_once __DIR__ . '/../api/lib/db.php';
-
-const STORAGE_LOCATION = 'storage locker, New Academic Building';
-// Days an unclaimed item is kept, by category name; anything else is 90. Task 4's receiveItem needs the same map.
-const RETENTION_DAYS = ['Electronics' => 180, 'IDs and cards' => 180, 'Keys' => 180, 'Clothing' => 60, 'Tumblers and bottles' => 60, 'Umbrellas' => 60];
-
-function retention_for(PDO $db, int $categoryId): int {
-    $st = $db->prepare('SELECT category_name FROM item_category WHERE category_id = ?');
-    $st->execute([$categoryId]);
-    return RETENTION_DAYS[$st->fetchColumn()] ?? 90;
-}
+require_once __DIR__ . '/../api/lib/custody.php';
 
 /** Fills the demo accounts and records, as seedDemoData() did in js/demo-data.js. Run after schema.sql. */
 function seed(PDO $db): void {

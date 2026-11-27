@@ -33,14 +33,22 @@ function db(?string $name = null): PDO {
 /** Runs $fn as one audited write. Joins an open transaction (Task 5 wraps actions in one); otherwise owns its own. */
 function write_tx(PDO $db, array $actor, callable $fn): mixed {
     set_audit_context($db, (int)$actor['user_id'], $_SERVER['REMOTE_ADDR'] ?? '');
-    if ($db->inTransaction()) return $fn();
+    if ($db->inTransaction()) return run_signalled($fn);
     $db->beginTransaction();
     try {
-        $r = $fn();
+        $r = run_signalled($fn);
         $db->commit();
         return $r;
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
+        throw $e;
+    }
+}
+
+/** A trigger's SIGNAL (error 1644) carries a message meant for people; show it as a 400. Anything else passes through. */
+function run_signalled(callable $fn): mixed {
+    try { return $fn(); } catch (PDOException $e) {
+        if ((int)($e->errorInfo[1] ?? 0) === 1644) throw new ApiError(400, (string)$e->errorInfo[2]);
         throw $e;
     }
 }

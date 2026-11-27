@@ -7,12 +7,22 @@ require_once __DIR__ . '/lib/permissions.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/items.php';
 require_once __DIR__ . '/lib/claims.php';
+require_once __DIR__ . '/lib/custody.php';
+require_once __DIR__ . '/lib/review.php';
+require_once __DIR__ . '/lib/admin.php';
 
 const ACTIONS = ['signIn' => 'action_signIn', 'signOut' => 'action_signOut', 'me' => 'action_me'] + [
     'lookups' => 'action_lookups', 'catalog' => 'action_catalog', 'item' => 'action_item', 'fileReport' => 'action_fileReport',
     'syncBuffered' => 'action_syncBuffered', 'myMatches' => 'action_myMatches', 'myActiveClaim' => 'action_myActiveClaim',
     'fileClaim' => 'action_fileClaim', 'myActivity' => 'action_myActivity', 'notifications' => 'action_notifications',
     'unreadCount' => 'action_unreadCount', 'markRead' => 'action_markRead', 'markAllRead' => 'action_markAllRead',
+] + [
+    'consoleCounts' => 'action_consoleCounts', 'turnoverQueue' => 'action_turnoverQueue', 'registry' => 'action_registry',
+    'itemForReceive' => 'action_itemForReceive', 'receiveItem' => 'action_receiveItem', 'pendingClaims' => 'action_pendingClaims',
+    'reviewClaim' => 'action_reviewClaim', 'releaseQueue' => 'action_releaseQueue', 'claimForRelease' => 'action_claimForRelease',
+    'releaseItem' => 'action_releaseItem', 'matches' => 'action_matches', 'setMatch' => 'action_setMatch',
+    'disposalQueue' => 'action_disposalQueue', 'approveDisposal' => 'action_approveDisposal', 'hotspots' => 'action_hotspots',
+    'auditLog' => 'action_auditLog', 'syncLog' => 'action_syncLog',
 ];
 
 /** MariaDB gives 'YYYY-MM-DD HH:MM:SS'; the screens parse ISO with new Date(), which older Safari fails on for the space form. */
