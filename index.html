@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="iFind QCU: the centralized lost and found system of Quezon City University.">
   <title>iFind QCU | Lost and Found</title>
-  <meta name="theme-color" content="#13110E">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23d9480f' d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0A1626">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230a58ca' d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z'/%3E%3C/svg%3E">
 
   <!-- Pick the theme before first paint so there's no flash: saved choice, else the device setting -->
   <script>
@@ -15,13 +15,13 @@
       try { t = localStorage.getItem('ifind-theme'); } catch (e) {}
       if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       document.documentElement.dataset.theme = t;
-      document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#FAF7F0' : '#13110E';
+      document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#F2F5F9' : '#0A1626';
     })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
 
   <!-- External stylesheet and script -->
   <link rel="stylesheet" href="css/style.css">
@@ -34,24 +34,21 @@
 
   <!-- ============ SIGN-IN ============ -->
   <div id="login-screen" class="login" hidden>
-    <section class="login__art">
+    <section class="login__art" aria-label="About iFind QCU">
+      <div class="brand brand--sign">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.6"/></svg>
+        <span>iFind <strong>QCU</strong></span>
+      </div>
       <div class="about">
         <h2 class="about__title">Lost it on campus? Get it back.</h2>
         <p>The lost and found for Quezon City University. Everything turned in on campus is logged here, so students and staff can find their things faster.</p>
-        <ul class="about__list">
-          <li><b>Search</b> turned-in items</li>
-          <li><b>Report</b> lost or found</li>
-          <li><b>Claim</b> with your school ID</li>
-        </ul>
+        <ol class="route">
+          <li><b>Search</b><span>Look through items turned in around campus.</span></li>
+          <li><b>Claim</b><span>Answer questions only the owner would know.</span></li>
+          <li><b>Pick up</b><span>Bring your school ID to the guard on duty at the New Academic Building.</span></li>
+        </ol>
       </div>
-
-      <div class="big-tag" aria-hidden="true">
-        <span class="big-tag__hole"></span>
-        <p class="big-tag__ref">iFind QCU</p>
-        <p class="big-tag__title">Lost something on campus?</p>
-        <p class="big-tag__sub">Find it, report it, get it back.</p>
-        <span class="stamp stamp--in_custody big-tag__stamp">Found</span>
-      </div>
+      <p class="login__where">Storage locker: New Academic Building</p>
     </section>
 
     <section class="login__panel">
@@ -61,15 +58,15 @@
           <svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
         </button>
       </div>
-      <div class="brand brand--dark">
-        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.6"/></svg>
-        <span>iFind <strong>QCU</strong></span>
+      <div class="login__tabs" role="tablist" aria-label="Account">
+        <button type="button" role="tab" id="tab-signin" aria-selected="true" aria-controls="login-form">Sign in</button>
+        <button type="button" role="tab" id="tab-signup" aria-selected="false" aria-controls="signup-form" tabindex="-1">Create account</button>
       </div>
 
       <h1 id="login-heading" class="login__heading">Sign in</h1>
       <p id="login-lead" class="login__lead">Use your <b>@qcu.edu.ph</b> account.</p>
 
-      <form id="login-form" class="stack" method="post" novalidate>
+      <form id="login-form" role="tabpanel" aria-labelledby="tab-signin" class="stack" method="post" novalidate>
         <p id="login-message" class="login__message" role="alert"></p>
         <label class="field"><span class="field__label">Email</span>
           <input type="email" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="yourname@qcu.edu.ph"></label>
@@ -79,7 +76,7 @@
         <p class="login__note">Forgot your password? Bring your school ID to the MIS Office and they will reset it.</p>
       </form>
 
-      <form id="signup-form" class="stack" method="post" novalidate hidden>
+      <form id="signup-form" role="tabpanel" aria-labelledby="tab-signup" class="stack" method="post" novalidate hidden>
         <p id="signup-message" class="login__message" role="alert"></p>
         <label class="field"><span class="field__label">First name</span>
           <input type="text" name="firstName" autocomplete="given-name" maxlength="100" required></label>
@@ -101,7 +98,6 @@
         <button type="submit" class="btn btn--block">Request account</button>
       </form>
 
-      <p class="login__note"><span id="switch-text">New here?</span> <button type="button" id="switch-mode" class="btn btn--secondary btn--small">Create account</button></p>
     </section>
   </div>
 

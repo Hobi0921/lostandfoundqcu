@@ -24,17 +24,17 @@
 
   /* Base tokens = the Night Desk palette, so the page is coherent even before
      airbnb.css re-maps roles per theme (see the palette blocks there). */
-  --canvas: #13110E;
-  --paper: #13110E;
-  --surface: #1C1915;
-  --surface-2: #26221C;
-  --surface-3: #302B24;
-  --hairline: #36302A;
-  --hairline-soft: #2A2520;
+  --canvas: #0A1626;
+  --paper: #0A1626;
+  --surface: #11213A;
+  --surface-2: #182B4A;
+  --surface-3: #213859;
+  --hairline: #26405F;
+  --hairline-soft: #1B2F4D;
 
-  --ink: #F4EFE5;
-  --ink-muted: #B0A693;
-  --on-primary: #0D1433;
+  --ink: #EAF1FB;
+  --ink-muted: #9FB4D2;
+  --on-primary: #06172E;
 
   /* Ballpoint: links, focus, selection and primary actions */
   --blue: #9DB0FF;
@@ -48,7 +48,7 @@
   --red: #FF8A80;
   --amber: #F2B544;
 
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font);
 
   --step--2: 0.75rem;     /* micro 12 */
@@ -100,7 +100,7 @@ body {
   letter-spacing: -0.01em;
   color: var(--ink);
   background: var(--canvas);
-  /* Inter's character variants are the body voice */
+  /* Barlow: the typeface of highway and campus signage */
   font-feature-settings: "cv01", "cv05", "cv09", "cv11", "ss03", "ss07", "tnum";
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;

@@ -1,14 +1,13 @@
 /* ==========================================================
    iFind QCU | airbnb.css
-   Component design for BOTH themes (Airbnb-derived shapes: modest type
-   weights, 8px buttons, a pill search bar ending in an action orb, cards
-   split by hairlines, underlined tabs, a single shadow tier) wearing the
-   "Manila & Ballpoint" palette from DESIGN.md:
+   Component design for BOTH themes wearing the "Campus Signage"
+   palette: cool white and navy wayfinding, one signal blue for
+   actions, navy sign panels for the moments that need you first.
 
-   - light "Office Desk": warm paper, white cards, near-black ink
-   - dark  "Night Desk":  warm charcoal, never navy
-   - both: ballpoint blue for actions, links and focus; manila (the
-     luggage tag's card stock) for tags and the few feature moments;
+   - light "Daylight":  cool white ground, white cards, navy ink
+   - dark  "After Dark": deep navy ground, softened ink
+   - both: signal blue for actions, links and focus; navy "sign"
+     panels (white ink) for feature moments and location signs;
      stamp red only for "Not approved" and "Disposed"
 
    Base layout and motion come from style.css. Every colour below is a
@@ -17,47 +16,52 @@
 
 /* ---------- Shared design tokens ---------- */
 :root[data-theme] {
-  --font-display: var(--font);
+  --font-display: "Barlow Semi Condensed", var(--font);
+  --step-0: 1rem; /* Barlow runs small; 16px reads like 15px Inter */
   --card-edge: inset 0 0 0 1px var(--hairline);
 
-  /* Manila: the tag's card stock. It is the brand surface in BOTH themes
-     and always carries dark ink, so it reads the same at noon and at night. */
-  --manila: #EFE3C6;
-  --manila-deep: #D9B97A;
-  --manila-ring: #C9AE76;
-  --manila-ink: #1E1B16;
-  --manila-muted: #4A4236;
-  --feature-gradient: linear-gradient(135deg, var(--manila) 0%, var(--manila) 30%, var(--manila-deep) 100%);
-  --feature-gradient-hover: linear-gradient(135deg, #EADBB8 0%, #EADBB8 30%, #CFAB66 100%);
+  /* Sign panel: navy with white ink in BOTH themes. (Token names keep the
+     old --manila prefix so every rule that reads them still works.) */
+  --manila: #0B2A5B;
+  --manila-deep: #123A78;
+  --manila-ring: #4C82D4;
+  --manila-ink: #FFFFFF;
+  --manila-muted: #C2D3F0;
+  --feature-gradient: var(--manila);
+  --feature-gradient-hover: #0F3470;
+
+  /* Location signs: the where-and-when line on every item */
+  --sign-bg: #0B2A5B;
+  --sign-ink: #FFFFFF;
 }
 
-/* ---------- Light palette: "Office Desk" ---------- */
+/* ---------- Light palette: "Daylight" ---------- */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --canvas: #FAF7F0;       /* warm paper */
-  --paper: #FAF7F0;
-  --surface: #FFFFFF;      /* cards are white sheets on the paper */
-  --surface-2: #F3EEE2;    /* raised / soft fill */
-  --surface-3: #EAE3D3;    /* pressed, neutral chips, tracks */
-  --hairline: #E3DCCB;
-  --hairline-soft: #EDE7D9;
-  --border-strong: #8A8170; /* field edges: 3.85:1 on white, 3.6:1 on paper */
+  --canvas: #F2F5F9;
+  --paper: #F2F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #E8EDF4;
+  --surface-3: #DAE2ED;
+  --hairline: #D3DCE8;
+  --hairline-soft: #E3E9F1;
+  --border-strong: #6B7A92; /* field edges: 4.4:1 on white */
 
-  --ink: #1E1B16;          /* 16:1 on paper */
-  --ink-body: #3A342B;
-  --ink-muted: #645C4E;    /* 6.2:1 on paper, 5.2:1 on manila */
+  --ink: #0B1B33;
+  --ink-body: #243653;
+  --ink-muted: #51617A;
   --on-primary: #FFFFFF;
 
-  /* Ballpoint: the one action colour. It can never be mistaken for an alert. */
-  --accent: #2340C8;       /* white label 7.96:1 */
-  --accent-active: #1A31A0;
-  --accent-disabled: #D3D9F2;
+  /* Signal blue: the one action colour. It can never be mistaken for an alert. */
+  --accent: #0A58CA;       /* white label 6.9:1 */
+  --accent-active: #0846A3;
+  --accent-disabled: #C9D7F0;
   --on-accent: #FFFFFF;
-  --on-accent-disabled: #3F4A80;
-  --accent-soft: #E6EAFB;
-  --accent-soft-ink: #1A31A0;
-  --brand-accent: #D9480F; /* the tag's string: logo mark only, never text */
+  --on-accent-disabled: #3F5683;
+  --accent-soft: #E0EBFC;
+  --accent-soft-ink: #0846A3;
+  --brand-accent: #0A58CA; /* logo mark only, never text */
 
   --feature-tag: var(--feature-gradient);
   --feature-tile: var(--feature-gradient);
@@ -74,78 +78,78 @@
 
   --link: var(--accent);
   --blue: var(--accent);   /* focus and selection */
-  --blue-ring: rgba(35, 64, 200, .16);
+  --blue-ring: rgba(10, 88, 202, .18);
 
   /* Status: text and dots on pale tints. Red means a final "no" only. */
   --green: #1F7A3A;
   --red: #B3261E;
   --amber: #8A5A00;
   --neutral: var(--ink-muted);
-  --warn-bg: #FAF0DA;
+  --warn-bg: #FBEFD5;
   --warn-ink: #6E4800;
   --warn-edge: #E5C98C;
   --danger-tint: #FBE8E5;
-  --badge-green-bg: #E6F2E8;
+  --badge-green-bg: #E3F2E8;
   --badge-red-bg: #FBE8E5;
-  --badge-amber-bg: #FAF0DA;
+  --badge-amber-bg: #FBEFD5;
   --badge-neutral-bg: var(--surface-3);
   --num-dim: var(--ink);
 
-  /* Item tags: found items wear manila; lost reports are plain paper */
-  --tag-found: var(--manila);
-  --tag-found-hover: #E8D9B5;
+  /* Item tags: found items are pale signal blue; lost reports are plain grey */
+  --tag-found: #DCE8F8;
+  --tag-found-hover: #CFDFF4;
   --tag-hole: var(--canvas);
-  --tag-ring: var(--manila-ring);
-  --tag-lost: var(--surface-2);
-  --tag-lost-hover: #ECE5D5;
-  --tag-lost-ring: #D8CFBC;
-  --thumb-bg: #FFFDF7;
+  --tag-ring: #9DB6DA;
+  --tag-lost: #ECEFF4;
+  --tag-lost-hover: #E1E6EE;
+  --tag-lost-ring: #BAC5D6;
+  --thumb-bg: #FFFFFF;
 
   --toast-bg: var(--ink);
-  --toast-ink: var(--canvas);
+  --toast-ink: #FFFFFF;
   --toast-ok: #5FD38A;
   --toast-bad: #FF8A80;
   --toast-wait: #F2B544;
-  --scrim: rgba(30, 27, 22, .5);
-  --modal-shadow: 0 8px 28px rgba(30, 27, 22, .26);
-  --tabbar-bg: rgba(250, 247, 240, .9);
+  --scrim: rgba(11, 27, 51, .5);
+  --modal-shadow: 0 8px 28px rgba(11, 27, 51, .28);
+  --tabbar-bg: rgba(242, 245, 249, .92);
 
   --focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
-  /* The system's single shadow tier, tinted warm */
-  --lift: 0 0 0 1px rgba(30, 27, 22, .03), 0 2px 6px rgba(30, 27, 22, .05), 0 4px 8px rgba(30, 27, 22, .10);
+  /* The system's single shadow tier, tinted navy */
+  --lift: 0 0 0 1px rgba(11, 27, 51, .04), 0 2px 6px rgba(11, 27, 51, .06), 0 4px 8px rgba(11, 27, 51, .10);
 
-  --material: rgba(250, 247, 240, .86);
+  --material: rgba(242, 245, 249, .88);
   --material-blur: blur(20px) saturate(160%);
 }
 
-/* ---------- Dark palette: "Night Desk" ----------
-   Warm charcoal, composed for long sessions: softened ink (not pure
-   white), raised surfaces step up in warmth, and manila stays manila. */
+/* ---------- Dark palette: "After Dark" ----------
+   Deep navy, composed for long sessions: softened ink (not pure white),
+   raised surfaces step up in blue. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --canvas: #13110E;
-  --paper: #13110E;
-  --surface: #1C1915;
-  --surface-2: #26221C;
-  --surface-3: #302B24;
-  --hairline: #36302A;
-  --hairline-soft: #2A2520;
-  --border-strong: #746B5B; /* 3.3:1 on cards, 3.6:1 on the input well */
+  --canvas: #0A1626;
+  --paper: #0A1626;
+  --surface: #11213A;
+  --surface-2: #182B4A;
+  --surface-3: #213859;
+  --hairline: #26405F;
+  --hairline-soft: #1B2F4D;
+  --border-strong: #6580A8; /* 3.5:1 on cards */
 
-  --ink: #F4EFE5;
-  --ink-body: #DCD4C4;
-  --ink-muted: #B0A693;
-  --on-primary: #0D1433;
+  --ink: #EAF1FB;
+  --ink-body: #CCDAEE;
+  --ink-muted: #9FB4D2;
+  --on-primary: #06172E;
 
-  --accent: #9DB0FF;       /* label 8.66:1 */
-  --accent-active: #B9C7FF;
-  --accent-disabled: #2E3248;
-  --on-accent: #0D1433;
-  --on-accent-disabled: #A6ACCB;
-  --accent-soft: #2A2D3B;
-  --accent-soft-ink: #C3CFFF;
-  --brand-accent: #F07A3E;
+  --accent: #7FB0FF;       /* label 8.4:1 */
+  --accent-active: #A9CAFF;
+  --accent-disabled: #223552;
+  --on-accent: #06172E;
+  --on-accent-disabled: #9FB1CC;
+  --accent-soft: #162C4D;
+  --accent-soft-ink: #BBD5FF;
+  --brand-accent: #7FB0FF;
 
   --feature-tag: var(--feature-gradient);
   --feature-tile: var(--feature-gradient);
@@ -162,7 +166,7 @@
 
   --link: var(--accent);
   --blue: var(--accent);
-  --blue-ring: rgba(157, 176, 255, .22);
+  --blue-ring: rgba(127, 176, 255, .25);
 
   --green: #5FD38A;
   --red: #FF8A80;
@@ -178,53 +182,57 @@
   --badge-neutral-bg: var(--surface-3);
   --num-dim: var(--ink);
 
-  --tag-found: #2B261D;    /* manila at night: the same stock, unlit */
-  --tag-found-hover: #332D23;
+  --tag-found: #16294A;
+  --tag-found-hover: #1B3258;
   --tag-hole: var(--canvas);
-  --tag-ring: var(--manila-deep);
-  --tag-lost: #201D18;
-  --tag-lost-hover: #28241E;
-  --tag-lost-ring: #4A4237;
-  --thumb-bg: #3A332A;
+  --tag-ring: #4C82D4;
+  --tag-lost: #0F1D33;
+  --tag-lost-hover: #14243D;
+  --tag-lost-ring: #2F4A70;
+  --thumb-bg: #21395C;
 
   --toast-bg: var(--surface-3);
   --toast-ink: var(--ink);
   --toast-ok: var(--green);
   --toast-bad: var(--red);
   --toast-wait: var(--amber);
-  --scrim: rgba(10, 9, 7, .66);
+  --scrim: rgba(3, 9, 18, .68);
   --modal-shadow: var(--lift);
-  --tabbar-bg: rgba(38, 34, 28, .9);
+  --tabbar-bg: rgba(24, 43, 74, .92);
+
+  --sign-bg: #2A66C8;
 
   --focus: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
-  --lift: inset 0 .5px 0 rgba(255, 240, 220, .08), 0 10px 30px rgba(0, 0, 0, .45);
+  --lift: inset 0 .5px 0 rgba(200, 220, 255, .08), 0 10px 30px rgba(0, 0, 0, .5);
 
-  --material: rgba(19, 17, 14, .78);
+  --material: rgba(10, 22, 38, .8);
   --material-blur: blur(20px) saturate(140%);
 }
 
-/* ---------- Manila surfaces: a light island in both themes ----------
-   Tags that may be yours, the sign-in tag, the first due task and the
-   match note are lit manila with dark ink, so text and chips on them
-   re-map to light values whatever the page theme. */
-[data-theme] :is(.big-tag, .tile--due:first-child, .tag--match, .mini-tag, .note--match) {
+/* ---------- Sign panels: a navy island in both themes ----------
+   The sign-in sign, the first due task, tags that may be yours and the
+   match note are navy with white ink, so text and chips on them re-map
+   to these values whatever the page theme. */
+[data-theme] :is(.login__art, .big-tag, .tile--due:first-child, .tag--match, .mini-tag, .note--match) {
   --ink: var(--manila-ink);
   --ink-body: var(--manila-ink);
   --ink-muted: var(--manila-muted);
-  --surface: #FFFDF7;
-  --surface-2: #F7F0DF;
-  --surface-3: #EADCBC;
-  --hairline: #CDBB92;
-  --accent: #2340C8;
-  --blue: #2340C8;
-  --on-accent: #FFFFFF;
-  --green: #1F7A3A;
-  --red: #B3261E;
-  --amber: #8A5A00;
+  --surface: #17407F;
+  --surface-2: #1B4A93;
+  --surface-3: #2457A6;
+  --hairline: #3A6BB5;
+  --accent: #FFFFFF;
+  --blue: #A9CAFF;
+  --on-accent: #0B2A5B;
+  --green: #7BE0A0;
+  --red: #FFA39B;
+  --amber: #FFC866;
   --neutral: var(--manila-muted);
   --tag-ring: var(--manila-ring);
-  --thumb-bg: #FFFDF7;
-  --lift: 0 0 0 1px rgba(30, 27, 22, .04), 0 2px 6px rgba(30, 27, 22, .08);
+  --thumb-bg: #1B4A93;
+  --sign-bg: #FFFFFF;
+  --sign-ink: #0B2A5B;
+  --lift: 0 0 0 1px rgba(3, 12, 30, .25), 0 2px 6px rgba(3, 12, 30, .25);
   color: var(--manila-ink);
 }
 
@@ -748,4 +756,72 @@
   [data-theme] .btn--small, [data-theme] .sidebar__foot .btn--block { min-height: 44px; }
   [data-theme] .icon-btn { min-width: 44px; min-height: 44px; }
   [data-theme] button.submit { min-height: 44px; }
+}
+
+/* ---------- Location signs: the signature ----------
+   Where-and-when reads as a campus wayfinding sign: a navy plate, white
+   lettering, a direction arrow. On navy panels it flips to a white plate. */
+[data-theme] :is(.tag__where, .mini-tag__where) {
+  position: relative; display: block; justify-self: start; max-width: 100%;
+  padding: 4px 8px 4px 26px; border-radius: var(--r-xs); white-space: normal; text-overflow: clip; line-height: 1.3;
+  background: var(--sign-bg); color: var(--sign-ink);
+  font-weight: 600;
+}
+[data-theme] :is(.tag__where, .mini-tag__where)::before {
+  content: ""; position: absolute; left: 9px; top: 50%; width: 13px; height: 13px; margin-top: -6.5px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8h11M8.5 3.5 13 8l-4.5 4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8h11M8.5 3.5 13 8l-4.5 4.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- Sign-in page: navy directory sign + form ---------- */
+[data-theme] .login { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+[data-theme] .login__art {
+  background: var(--manila); border-radius: var(--r-xl);
+  padding: clamp(28px, 4vw, 56px); gap: 32px;
+}
+[data-theme] .brand--sign { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; color: var(--manila-ink); }
+[data-theme] .brand--sign .brand__mark { fill: var(--manila-ink); width: 26px; height: 26px; }
+[data-theme] .login__art .about { max-width: 520px; }
+[data-theme] .login__art .about__title { margin-bottom: 16px; }
+[data-theme] .login__art .about p { font-size: 1.0625rem; line-height: 1.45; color: var(--manila-muted); }
+/* Directions: a vertical route with numbered stops */
+[data-theme] .route { list-style: none; counter-reset: stop; margin: 36px 0 0; padding: 0; position: relative; }
+[data-theme] .route::before { content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: var(--manila-ring); }
+[data-theme] .route li { counter-increment: stop; position: relative; display: grid; gap: 2px; padding: 0 0 22px 52px; }
+[data-theme] .route li:last-child { padding-bottom: 0; }
+[data-theme] .route li::before {
+  content: counter(stop); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; background: #fff; color: var(--manila); font-weight: 700; font-size: 1rem;
+}
+[data-theme] .route b { font-size: 1.125rem; font-weight: 700; color: var(--manila-ink); line-height: 32px; }
+[data-theme] .route span { color: var(--manila-muted); max-width: 40ch; line-height: 1.4; }
+[data-theme] .login__where {
+  align-self: flex-start; margin: 0; padding: 6px 12px; border-radius: var(--r-xs);
+  background: #fff; color: var(--manila); font-weight: 600; font-size: var(--step--1);
+}
+/* Form side */
+[data-theme] .login__panel { background: var(--surface); }
+[data-theme] .login__tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline); margin-bottom: 8px; padding: 0; }
+[data-theme] .login__tabs button {
+  flex: 1; min-height: 48px; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 600;
+  color: var(--ink-muted); border-bottom: 3px solid transparent; margin-bottom: -1px; border-radius: 0;
+}
+[data-theme] .login__tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+[data-theme] .login__tabs button:focus-visible { box-shadow: var(--focus); border-radius: var(--r-sm); }
+[data-theme] .login__heading { margin-top: 28px; }
+@media (max-width: 860px) {
+  [data-theme] .login { grid-template-columns: 1fr; }
+  [data-theme] .login__art { padding: 22px 20px; gap: 18px; }
+  [data-theme] .login__art .about p, [data-theme] .route span, [data-theme] .login__where { display: none; }
+  [data-theme] .route { margin-top: 20px; display: flex; gap: 14px; flex-wrap: wrap; }
+  [data-theme] .route::before { display: none; }
+  [data-theme] .route li { padding: 0 0 0 40px; }
+  [data-theme] .route b { font-size: 1rem; }
+  [data-theme] .login__art .about__title { font-size: 1.75rem; margin-bottom: 0; }
+}
+/* Tabs stay put when the taller create-account form opens; the sign stays in view */
+@media (min-width: 861px) {
+  [data-theme] .login__panel { justify-content: flex-start; padding-top: clamp(72px, 14vh, 140px); }
+  [data-theme] .login__art { position: sticky; top: 20px; align-self: start; height: calc(100vh - 40px); }
 }

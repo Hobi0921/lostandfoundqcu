@@ -551,8 +551,10 @@ function showSignupForm(on) {
   $('#signup-form').hidden = !on;
   $('#login-heading').textContent = on ? 'Create account' : 'Sign in';
   $('#login-lead').innerHTML = on ? 'Students only. Use your <b>@qcu.edu.ph</b> email.' : 'Use your <b>@qcu.edu.ph</b> account.';
-  $('#switch-text').textContent = on ? 'Already have an account?' : 'New here?';
-  $('#switch-mode').textContent = on ? 'Sign in' : 'Create account';
+  $('#tab-signin').setAttribute('aria-selected', String(!on));
+  $('#tab-signup').setAttribute('aria-selected', String(on));
+  $('#tab-signin').tabIndex = on ? -1 : 0;
+  $('#tab-signup').tabIndex = on ? 0 : -1;
   $('#login-message').textContent = '';
   $('#signup-message').textContent = '';
 }
@@ -2081,7 +2083,7 @@ function signaturePad(canvas) {
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1E1B16'; // ink, on the always-white pad
+    ctx.strokeStyle = '#0B1B33'; // ink, on the always-white pad
     empty = true;
   };
   const point = (e) => {
@@ -2176,7 +2178,7 @@ const currentTheme = () => document.documentElement.dataset.theme || 'dark';
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'light' ? '#FAF7F0' : '#13110E';
+  if (meta) meta.content = theme === 'light' ? '#F2F5F9' : '#0A1626';
   $$('.theme-toggle').forEach((btn) => {
     btn.setAttribute('aria-label', theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
   });
@@ -2378,7 +2380,14 @@ function bindGlobalEvents() {
     signIn(e.target, e.submitter);
   });
 
-  $('#switch-mode').addEventListener('click', () => showSignupForm($('#signup-form').hidden));
+  $('#tab-signin').addEventListener('click', () => showSignupForm(false));
+  $('#tab-signup').addEventListener('click', () => showSignupForm(true));
+  $('.login__tabs').addEventListener('keydown', (e) => { // arrow keys move between the two tabs
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const on = e.key === 'ArrowRight';
+    showSignupForm(on);
+    $(on ? '#tab-signup' : '#tab-signin').focus();
+  });
   $('#signup-form').addEventListener('submit', (e) => { e.preventDefault(); signUp(e.target, e.submitter); });
 
   $('#simulate-offline')?.addEventListener('change', (e) => {
