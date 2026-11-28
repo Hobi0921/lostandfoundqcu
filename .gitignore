@@ -2,3 +2,5 @@
 config.php
 uploads/*
 !uploads/.htaccess
+.playwright-mcp/
+.impeccable/hook.cache.json
