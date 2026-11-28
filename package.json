@@ -6,6 +6,7 @@
   "scripts": {
     "start": "C:/xampp/php/php.exe -S 127.0.0.1:8000 router.php",
     "db:reset": "C:/xampp/php/php.exe database/reset.php",
+    "db:migrate": "C:/xampp/php/php.exe database/migrate.php",
     "test": "C:/xampp/php/php.exe tests/run.php"
   }
 }

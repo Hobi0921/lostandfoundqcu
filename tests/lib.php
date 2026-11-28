@@ -33,7 +33,7 @@ function fresh_db(): PDO {
 
 /** The user row plus role_name, with no password_hash. Task 2's current_actor returns this shape. */
 function actor(PDO $db, int $userId): array {
-    $st = $db->prepare('SELECT u.user_id, u.role_id, u.institutional_email, u.school_id_no, u.last_name, u.first_name, u.department, u.contact_no, u.account_status, u.date_registered, r.role_name
+    $st = $db->prepare('SELECT u.user_id, u.role_id, u.institutional_email, u.school_id_no, u.last_name, u.first_name, u.department, u.contact_no, u.account_status, u.date_registered, u.must_change_password, r.role_name
         FROM `user` u JOIN role r ON r.role_id = u.role_id WHERE u.user_id = ?');
     $st->execute([$userId]);
     return $st->fetch() ?: throw new RuntimeException("No user $userId");

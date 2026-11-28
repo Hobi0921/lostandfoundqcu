@@ -138,7 +138,7 @@ test('auth: actions_for_role pins the permission table', function () {
         'Faculty/Staff' => ['reportLost', 'logFound', 'claim', 'myItems'],
         'Custodian' => [...$office, 'approveDisposal'],
         'Security Guard' => ['logFound', 'officeWork'],
-        'Administrator' => [...$office, 'auditLog', 'reviewSignups'],
+        'Administrator' => [...$office, 'auditLog', 'reviewSignups', 'resetPasswords'],
     ];
     foreach ($expect as $role => $list) assert_eq(actions_for_role($role), $list, $role);
 });
@@ -201,5 +201,6 @@ require_once __DIR__ . '/../api/file.php';
 require __DIR__ . "/student.php";
 require __DIR__ . "/office.php";
 require __DIR__ . "/signup.php";
+require __DIR__ . "/password.php";
 require __DIR__ . "/selfcheck.php";
 exit(run_tests());

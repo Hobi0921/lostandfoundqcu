@@ -12,7 +12,7 @@ require_once __DIR__ . '/lib/review.php';
 require_once __DIR__ . '/lib/admin.php';
 require_once __DIR__ . '/lib/selfcheck.php';
 
-const ACTIONS = ['signIn' => 'action_signIn', 'signUp' => 'action_signUp', 'signOut' => 'action_signOut', 'me' => 'action_me'] + [
+const ACTIONS = ['signIn' => 'action_signIn', 'signUp' => 'action_signUp', 'signOut' => 'action_signOut', 'me' => 'action_me', 'changePassword' => 'action_changePassword'] + [
     'lookups' => 'action_lookups', 'catalog' => 'action_catalog', 'item' => 'action_item', 'fileReport' => 'action_fileReport',
     'syncBuffered' => 'action_syncBuffered', 'myMatches' => 'action_myMatches', 'myActiveClaim' => 'action_myActiveClaim',
     'fileClaim' => 'action_fileClaim', 'myActivity' => 'action_myActivity', 'notifications' => 'action_notifications',
@@ -24,7 +24,7 @@ const ACTIONS = ['signIn' => 'action_signIn', 'signUp' => 'action_signUp', 'sign
     'releaseItem' => 'action_releaseItem', 'matches' => 'action_matches', 'setMatch' => 'action_setMatch',
     'disposalQueue' => 'action_disposalQueue', 'approveDisposal' => 'action_approveDisposal', 'hotspots' => 'action_hotspots',
     'auditLog' => 'action_auditLog', 'syncLog' => 'action_syncLog',
-    'pendingSignups' => 'action_pendingSignups', 'reviewSignup' => 'action_reviewSignup',
+    'pendingSignups' => 'action_pendingSignups', 'reviewSignup' => 'action_reviewSignup', 'resetPassword' => 'action_resetPassword',
     'checkPermissions' => 'action_checkPermissions', 'resetDemo' => 'action_resetDemo',
 ];
 

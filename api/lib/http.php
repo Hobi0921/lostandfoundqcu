@@ -25,6 +25,8 @@ function handle_request(array $server, string $body, callable $dbFactory): array
     }
     try {
         $actor = current_actor($db);
+        // A reset password is known to the administrator, so nothing else works until the user replaces it.
+        if (($actor['must_change_password'] ?? 0) && !in_array($name, ['me', 'signOut', 'changePassword'], true)) throw new ApiError(403, 'Choose a new password first.');
         set_audit_context($db, $actor['user_id'] ?? null, client_ip($server));
         $data = (ACTIONS[$name])($db, $actor, $in);
         return [200, ['ok' => true, 'data' => $data]];

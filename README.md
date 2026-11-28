@@ -16,6 +16,7 @@ Optional, before the defense: `powershell -ExecutionPolicy Bypass -File database
 
 ## Commands
 - `npm run db:reset` rebuilds the `ifind_qcu` database with the demo data. It does not delete photos already in `uploads/`.
+- `npm run db:migrate` adds anything a newer version needs (such as the password-reset column) to an existing database without deleting accounts. Run it after pulling an update, instead of `db:reset`.
 - `npm start` serves the app at http://localhost:8000.
 - `npm test` runs the tests against a separate `ifind_qcu_test` database, so demo data is never touched.
 
@@ -33,6 +34,8 @@ Passwords are in `config.php` (not in git).
 
 Disposal needs two different custodians: sign in as Kasther Troi Segarra, approve, sign out, then sign in as Christien Jimenez.
 
+
+Forgotten passwords: the person shows their school ID at the MIS Office. The administrator opens the Passwords tab, enters their email, and gives them the temporary password it shows once. It only works for choosing a new password. Anyone signed in can also use "Change password" in the menu. There are no emails: the app has no mail server.
 New students use "Create account" on the sign-in page (email, school ID number, password and a photo of their school ID). The account cannot sign in until Reese Labuni approves it in the Sign-ups tab, which shows the ID photo. Rejecting a request deletes it and the photo.
 
 ## Testing tools

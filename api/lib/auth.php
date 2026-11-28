@@ -23,7 +23,7 @@ function end_session(): void {
 }
 
 function find_actor(PDO $db, int $id): ?array {
-    $st = $db->prepare('SELECT u.user_id, u.role_id, u.institutional_email, u.school_id_no, u.last_name, u.first_name, u.department, u.contact_no, u.account_status, u.date_registered, r.role_name
+    $st = $db->prepare('SELECT u.user_id, u.role_id, u.institutional_email, u.school_id_no, u.last_name, u.first_name, u.department, u.contact_no, u.account_status, u.date_registered, u.must_change_password, r.role_name
         FROM `user` u JOIN role r ON r.role_id = u.role_id WHERE u.user_id = ?');
     $st->execute([$id]);
     return $st->fetch() ?: null;
@@ -123,4 +123,20 @@ function action_signIn(PDO $db, ?array $actor, array $in): array {
     if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
     $_SESSION = ['user_id' => (int)$row['user_id'], 'email' => $row['institutional_email']];
     return me_payload(find_actor($db, (int)$row['user_id']));
+}
+
+/** Any signed-in user. Also how a reset password is replaced, so the administrator stops knowing it. */
+function action_changePassword(PDO $db, ?array $actor, array $in): null {
+    $actor = require_actor($actor);
+    $current = is_string($in['current'] ?? null) ? $in['current'] : '';
+    $new = is_string($in['new'] ?? null) ? $in['new'] : '';
+    $st = $db->prepare('SELECT password_hash FROM `user` WHERE user_id = ?');
+    $st->execute([$actor['user_id']]);
+    $hash = $st->fetchColumn();
+    if (!is_string($hash) || !password_verify($current, $hash)) throw new ApiError(400, 'Your current password is wrong.');
+    if (strlen($new) < 8 || strlen($new) > 72) throw new ApiError(400, 'Use a password of 8 to 72 characters.');
+    if ($new === $current) throw new ApiError(400, 'Choose a different password.');
+    $db->prepare('UPDATE `user` SET password_hash = ?, must_change_password = 0 WHERE user_id = ?')
+        ->execute([password_hash($new, PASSWORD_DEFAULT), $actor['user_id']]);
+    return null;
 }
