@@ -34,6 +34,14 @@ Demo passwords are in `config.php`. Share them with groupmates privately, never 
 - **Forgot password with no email?** Show the school ID at the MIS Office. The app has no mail server.
 
 ## Limits to state yourselves
-- PHP's built-in server handles one request at a time. The Apache fallback in the README fixes this.
+- PHP's built-in server handles one request at a time. The Apache fallback at the bottom of this file fixes this.
 - No email or SMS notifications.
 - Demo-scale data only, and the public link is a temporary tunnel.
+
+## Apache fallback
+`npm start` handles one request at a time. If it is too slow, serve the folder through XAMPP Apache:
+1. `mklink /J C:\xampp\htdocs\ifind <path to this folder>`
+2. Start Apache. The app is at http://localhost/ifind/
+3. `cloudflared tunnel --url http://127.0.0.1:80`, then share `https://<random>.trycloudflare.com/ifind/`
+
+The `.htaccess` files block `config.php`, `router.php`, dot-folders, and `api/lib`, `database`, `tests` and `uploads`. If the rules do not work, check `AllowOverride All` for htdocs in `httpd.conf`.
