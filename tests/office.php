@@ -103,7 +103,7 @@ test('office: audit log shows trigger rows with the acting user, for the adminis
 
 test('office: queues, counts and hotspots have the shapes the screens read', function () {
     $db = fresh_db(); $kas = actor($db, 3);
-    assert_eq(action_consoleCounts($db, actor($db, 5), []), ['turnovers' => 1, 'claims' => 1, 'releases' => 1, 'matches' => 1, 'disposals' => 1]);
+    assert_eq(action_consoleCounts($db, actor($db, 5), []), ['turnovers' => 1, 'claims' => 1, 'releases' => 1, 'matches' => 1, 'disposals' => 1, 'signups' => 0]);
     assert_throws(fn() => action_consoleCounts($db, actor($db, 1), []), 403, DENIED);
     $reg = action_registry($db, actor($db, 5), []);
     assert_eq(count($reg), 7);

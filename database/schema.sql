@@ -43,10 +43,11 @@ CREATE TABLE `user` (
   first_name           VARCHAR(100) NOT NULL,
   department           VARCHAR(150) NULL,
   contact_no           VARCHAR(20)  NULL,
+  school_id_photo      VARCHAR(255) NULL, -- sign-up request only; the administrator compares it with the details
   account_status       VARCHAR(20)  NOT NULL DEFAULT 'active',
   date_registered      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_user_email  CHECK (institutional_email LIKE '%@qcu.edu.ph'),
-  CONSTRAINT chk_user_status CHECK (account_status IN ('active', 'suspended')),
+  CONSTRAINT chk_user_status CHECK (account_status IN ('active', 'suspended', 'pending')),
   CONSTRAINT fk_user_role FOREIGN KEY (role_id) REFERENCES role (role_id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 

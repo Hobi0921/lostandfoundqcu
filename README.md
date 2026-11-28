@@ -33,6 +33,8 @@ Passwords are in `config.php` (not in git).
 
 Disposal needs two different custodians: sign in as Kasther Troi Segarra, approve, sign out, then sign in as Christien Jimenez.
 
+New students use "Create account" on the sign-in page (email, school ID number, password and a photo of their school ID). The account cannot sign in until Reese Labuni approves it in the Sign-ups tab, which shows the ID photo. Rejecting a request deletes it and the photo.
+
 ## Testing tools
 While `'testing' => true` in `config.php`, the sidebar shows "Testing tools":
 - "Pretend I'm offline".

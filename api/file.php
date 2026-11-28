@@ -19,6 +19,8 @@ function file_allowed(PDO $db, ?array $actor, string $kind, int $id): ?array {
         case 'proof':
             $row = row1($db, 'SELECT p.file_path, c.claimant_id FROM claim_proof p JOIN claim c ON c.claim_id = p.claim_id WHERE p.proof_id = ?', [$id]);
             return $row && ((int)$row['claimant_id'] === $uid || can($actor, 'reviewClaims')) ? $row : null;
+        case 'idphoto':
+            return can($actor, 'reviewSignups') ? row1($db, 'SELECT school_id_photo AS file_path FROM `user` WHERE user_id = ?', [$id]) : null;
         case 'signature':
             return can($actor, 'officeWork') ? row1($db, 'SELECT digital_signature AS file_path FROM retrieval_log WHERE retrieval_id = ?', [$id]) : null;
     }
@@ -39,9 +41,9 @@ if (PHP_SAPI !== 'cli') {
         session_write_close();
         $row = file_allowed($db, $actor, $kind, $id);
     } catch (Throwable $e) { error_log((string)$e); $notFound(); }
-    $folder = ['item' => 'items', 'proof' => 'proofs', 'signature' => 'signatures'][$kind] ?? '';
+    $folder = ['item' => 'items', 'proof' => 'proofs', 'signature' => 'signatures', 'idphoto' => 'ids'][$kind] ?? '';
     $path = $row['file_path'] ?? '';
-    if (!preg_match('#^uploads/(items|proofs|signatures)/[0-9a-f]{32}\.(jpg|png|webp)$#', $path, $m) || $m[1] !== $folder) $notFound();
+    if (!preg_match('#^uploads/(items|proofs|signatures|ids)/[0-9a-f]{32}\.(jpg|png|webp)$#', $path, $m) || $m[1] !== $folder) $notFound();
     $file = dirname(__DIR__) . '/' . $path;
     if (!is_file($file)) $notFound();
     header('Content-Type: ' . ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$m[2]]);

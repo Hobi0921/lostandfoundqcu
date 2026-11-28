@@ -39,11 +39,12 @@ function permission_cases(PDO $db): array {
             'hotspots()' => ['hotspots', []], 'consoleCounts()' => ['consoleCounts', []], 'syncLog()' => ['syncLog', []], 'auditLog()' => ['auditLog', []],
             'receiveItem(QCU ID)' => ['receiveItem', ['reportId' => $rid('QCU ID with blue lanyard')]],
             'reviewClaim(flash drive)' => ['reviewClaim', $review], 'releaseItem(motorcycle key)' => ['releaseItem', ['claimId' => $keyClaim, 'form' => []]],
-            'setMatch(tumbler)' => ['setMatch', $match], 'approveDisposal(hoodie)' => ['approveDisposal', $dispose]],
+            'setMatch(tumbler)' => ['setMatch', $match], 'approveDisposal(hoodie)' => ['approveDisposal', $dispose],
+            'pendingSignups()' => ['pendingSignups', []], 'reviewSignup(Loa)' => ['reviewSignup', ['userId' => $loa, 'decision' => 'approved']]],
         $jellica => ['pendingClaims()' => ['pendingClaims', []], 'matches()' => ['matches', []], 'disposalQueue()' => ['disposalQueue', []],
             'reviewClaim(flash drive)' => ['reviewClaim', $review], 'setMatch(tumbler)' => ['setMatch', $match], 'approveDisposal(hoodie)' => ['approveDisposal', $dispose],
-            'auditLog()' => ['auditLog', []], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost], 'syncBuffered(lost)' => ['syncBuffered', $sync]],
-        $kasther => ['auditLog()' => ['auditLog', []], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
+            'auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost], 'syncBuffered(lost)' => ['syncBuffered', $sync]],
+        $kasther => ['auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
         $reese => ['approveDisposal(hoodie)' => ['approveDisposal', $dispose], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
     ];
     $ok = fn($v) => true;
@@ -57,7 +58,7 @@ function permission_cases(PDO $db): array {
             'releaseQueue()' => ['releaseQueue', [], fn($q) => count($q['history'] ?? []) > 0 && !array_filter($q['history'], fn($h) => array_key_exists('distinguishing_marks', $h['item'] ?? []))],
             'hotspots()' => ['hotspots', [], $ok]],
         $kasther => ['item(motorcycle key)' => ['item', ['id' => $key], fn($i) => ($i['questions'][0]['expected_answer'] ?? null) === 'Ride safe'], 'pendingClaims()' => ['pendingClaims', [], $ok]],
-        $reese => ['auditLog()' => ['auditLog', [], $ok], 'disposalQueue()' => ['disposalQueue', [], $ok]],
+        $reese => ['auditLog()' => ['auditLog', [], $ok], 'pendingSignups()' => ['pendingSignups', [], $ok], 'disposalQueue()' => ['disposalQueue', [], $ok]],
     ];
 
     $cases = [];

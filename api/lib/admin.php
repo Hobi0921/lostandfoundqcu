@@ -16,6 +16,28 @@ function action_syncLog(PDO $db, ?array $actor, array $in): array {
     return rows($db, "SELECT s.*, CONCAT(u.first_name, ' ', u.last_name) AS actor FROM offline_sync_log s JOIN `user` u ON u.user_id = s.user_id ORDER BY s.sync_id DESC");
 }
 
+function action_pendingSignups(PDO $db, ?array $actor, array $in): array {
+    require_can($actor, 'reviewSignups');
+    return rows($db, "SELECT user_id, first_name, last_name, institutional_email, school_id_no, department, date_registered FROM `user` WHERE account_status = 'pending' ORDER BY user_id");
+}
+
+/** Approve activates the account. Reject deletes the request and its photo so the person can try again. */
+function action_reviewSignup(PDO $db, ?array $actor, array $in): null {
+    require_can($actor, 'reviewSignups');
+    $id = filter_var($in['userId'] ?? null, FILTER_VALIDATE_INT);
+    $decision = $in['decision'] ?? null;
+    if ($id === false || !in_array($decision, ['approved', 'rejected'], true)) throw new ApiError(400, 'Choose approve or reject.');
+    $photo = write_tx($db, $actor, function () use ($db, $id, $decision) {
+        $row = row1($db, "SELECT school_id_photo FROM `user` WHERE user_id = ? AND account_status = 'pending' FOR UPDATE", [$id]);
+        if (!$row) throw new ApiError(400, 'That request was already reviewed.');
+        if ($decision === 'approved') { $db->prepare("UPDATE `user` SET account_status = 'active' WHERE user_id = ?")->execute([$id]); return null; }
+        $db->prepare('DELETE FROM `user` WHERE user_id = ?')->execute([$id]);
+        return $row['school_id_photo'];
+    });
+    if ($photo) delete_uploads([$photo]);
+    return null;
+}
+
 function action_resetDemo(PDO $db, ?array $actor, array $in): null {
     if (!(config()['testing'] ?? false)) throw new ApiError(404, 'Not found.');
     if (require_actor($actor)['role_name'] !== 'Administrator') throw new ApiError(403, DENIED);

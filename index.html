@@ -64,8 +64,8 @@
         <span>iFind <strong>QCU</strong></span>
       </div>
 
-      <h1 class="login__heading">Sign in</h1>
-      <p class="login__lead">Use your <b>@qcu.edu.ph</b> account.</p>
+      <h1 id="login-heading" class="login__heading">Sign in</h1>
+      <p id="login-lead" class="login__lead">Use your <b>@qcu.edu.ph</b> account.</p>
 
       <form id="login-form" class="stack" method="post" novalidate>
         <p id="login-message" class="login__message" role="alert"></p>
@@ -75,6 +75,30 @@
           <input type="password" name="password" autocomplete="current-password" required></label>
         <button type="submit" class="btn btn--block">Sign in</button>
       </form>
+
+      <form id="signup-form" class="stack" method="post" novalidate hidden>
+        <p id="signup-message" class="login__message" role="alert"></p>
+        <label class="field"><span class="field__label">First name</span>
+          <input type="text" name="firstName" autocomplete="given-name" maxlength="100" required></label>
+        <label class="field"><span class="field__label">Last name</span>
+          <input type="text" name="lastName" autocomplete="family-name" maxlength="100" required></label>
+        <label class="field"><span class="field__label">Email</span>
+          <input type="email" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="yourname@qcu.edu.ph"></label>
+        <label class="field"><span class="field__label">School ID number</span>
+          <input type="text" name="schoolId" inputmode="numeric" maxlength="9" required placeholder="25-9001"></label>
+        <label class="field"><span class="field__label">Department <span class="optional">optional</span></span>
+          <input type="text" name="department" maxlength="150"></label>
+        <label class="field"><span class="field__label">Password</span>
+          <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+        <label class="field"><span class="field__label">Confirm password</span>
+          <input type="password" name="confirm" autocomplete="new-password" required></label>
+        <label class="field"><span class="field__label">Photo of your school ID</span>
+          <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required></label>
+        <p class="login__note">The MIS Office checks your ID photo before your account can sign in.</p>
+        <button type="submit" class="btn btn--block">Request account</button>
+      </form>
+
+      <p class="login__note"><span id="switch-text">New here?</span> <button type="button" id="switch-mode" class="btn btn--secondary btn--small">Create account</button></p>
     </section>
   </div>
 

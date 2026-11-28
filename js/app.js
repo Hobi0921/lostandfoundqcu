@@ -198,7 +198,7 @@ const isOffline = () => !navigator.onLine || Net.simulatedOffline;
 
 const NO_CONNECTION = 'No connection to the database server. Reconnect and try again.';
 // "Pretend I'm offline" blocks writes only; reads still work
-const WRITES = new Set(['fileReport', 'syncBuffered', 'fileClaim', 'markRead', 'markAllRead', 'receiveItem', 'reviewClaim', 'releaseItem', 'setMatch', 'approveDisposal', 'resetDemo']);
+const WRITES = new Set(['fileReport', 'syncBuffered', 'fileClaim', 'markRead', 'markAllRead', 'receiveItem', 'reviewClaim', 'releaseItem', 'setMatch', 'approveDisposal', 'resetDemo', 'signUp', 'reviewSignup']);
 
 /** Who is signed in and what they may do. Filled from the server's `me` and `signIn`. */
 const Session = {
@@ -254,6 +254,9 @@ function validateReport(p) {
 
 const api = {
   signIn: (email, password) => post('signIn', { email, password }),
+  signUp: (form) => post('signUp', form),
+  pendingSignups: () => post('pendingSignups'),
+  reviewSignup: (userId, decision) => post('reviewSignup', { userId, decision }),
   me: () => post('me'),
   signOut: () => post('signOut'),
   lookups: () => post('lookups'),
@@ -392,6 +395,7 @@ const ROUTES = {
   matches:  { title: 'Possible matches', label: 'Matches', icon: 'link', group: 'console', need: 'reviewMatches', render: viewMatches, count: 'matches' },
   disposal: { title: 'Disposal', icon: 'trash', group: 'console', need: 'viewDisposal', render: viewDisposal, count: 'disposals' },
   hotspots: { title: 'Stats', icon: 'chart', group: 'console', need: 'officeWork', render: viewHotspots },
+  signups:  { title: 'Sign-up requests', label: 'Sign-ups', icon: 'folder', group: 'console', need: 'reviewSignups', render: viewSignups, count: 'signups' },
   audit:    { title: 'Activity log', icon: 'shield', group: 'console', need: 'auditLog', render: viewAudit },
 };
 
@@ -531,6 +535,41 @@ async function signIn(form, btn) {
   password.value = '';
   if (location.hash === '' || location.hash === '#/home') render(); else go('home');
   syncBuffer({ quiet: true });
+}
+
+/** Switches the sign-in page between the sign-in form and the create-account form. */
+function showSignupForm(on) {
+  $('#login-form').hidden = on;
+  $('#signup-form').hidden = !on;
+  $('#login-heading').textContent = on ? 'Create account' : 'Sign in';
+  $('#login-lead').innerHTML = on ? 'Students only. Use your <b>@qcu.edu.ph</b> email.' : 'Use your <b>@qcu.edu.ph</b> account.';
+  $('#switch-text').textContent = on ? 'Already have an account?' : 'New here?';
+  $('#switch-mode').textContent = on ? 'Sign in' : 'Create account';
+  $('#login-message').textContent = '';
+  $('#signup-message').textContent = '';
+}
+
+async function signUp(form, btn) {
+  const message = $('#signup-message');
+  message.textContent = '';
+  if (form.password.value !== form.confirm.value) { message.textContent = "The two passwords don't match."; form.confirm.focus(); return; }
+  if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+  try {
+    const [photo] = await readImages(form.photo.files, 1);
+    if (!photo) throw new Error('Add a photo of your school ID.');
+    await api.signUp({
+      firstName: form.firstName.value.trim(), lastName: form.lastName.value.trim(), email: form.email.value.trim(),
+      schoolId: form.schoolId.value.trim(), department: form.department.value.trim(), password: form.password.value, photo,
+    });
+  } catch (err) {
+    message.textContent = err.message;
+    return;
+  } finally {
+    if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
+  }
+  form.reset();
+  showSignupForm(false);
+  $('#login-message').textContent = 'Request sent. You can sign in once the MIS Office approves your account.';
 }
 
 async function signOut() {
@@ -1387,6 +1426,30 @@ async function viewClaims() {
   </section>`;
 }
 
+/* Office: sign-up requests (administrator) */
+async function viewSignups() {
+  const rows = await api.pendingSignups();
+  if (!rows.length) return emptyState('All caught up', 'No sign-up requests.');
+  return `<section>
+    ${rows.map((r) => `
+      <article class="claim-card">
+        <div class="row row--between">
+          <div class="list__main">
+            <b>${esc(r.first_name)} ${esc(r.last_name)}</b>
+            <span class="muted small">${esc(r.institutional_email)} &middot; ID ${esc(r.school_id_no)}${r.department ? ` &middot; ${esc(r.department)}` : ''} &middot; ${fmtDate(r.date_registered)}</span>
+          </div>
+        </div>
+        <div class="review">
+          <div class="photo-previews"><img src="api/file.php?kind=idphoto&id=${Number(r.user_id)}" alt="School ID photo of ${esc(r.first_name)} ${esc(r.last_name)}"></div>
+          <div class="row">
+            <button class="btn btn--success" data-action="signup-review" data-id="${Number(r.user_id)}" data-decision="approved">Approve</button>
+            <button class="btn btn--danger" data-action="signup-review" data-id="${Number(r.user_id)}" data-decision="rejected">Reject</button>
+          </div>
+        </div>
+      </article>`).join('')}
+  </section>`;
+}
+
 /* Office: pickups */
 async function viewRelease(params) {
   const { ready, history } = await api.releaseQueue();
@@ -2036,6 +2099,11 @@ const ACTIONS = {
     toast(el.dataset.decision === 'approved' ? 'Approved.' : 'Rejected.', 'success');
     refresh();
   }),
+  'signup-review': (el) => withBusy(el, async () => {
+    await api.reviewSignup(Number(el.dataset.id), el.dataset.decision);
+    toast(el.dataset.decision === 'approved' ? 'Account approved.' : 'Request rejected.', 'success');
+    refresh();
+  }),
   release: (el) => withBusy(el, () => openRelease(Number(el.dataset.id))),
   match: (el) => withBusy(el, async () => {
     await api.setMatch(Number(el.dataset.id), el.dataset.status);
@@ -2107,6 +2175,9 @@ function bindGlobalEvents() {
     if (!loginCheck.validateAll()) return;
     signIn(e.target, e.submitter);
   });
+
+  $('#switch-mode').addEventListener('click', () => showSignupForm($('#signup-form').hidden));
+  $('#signup-form').addEventListener('submit', (e) => { e.preventDefault(); signUp(e.target, e.submitter); });
 
   $('#simulate-offline')?.addEventListener('change', (e) => {
     Net.simulatedOffline = e.target.checked;
