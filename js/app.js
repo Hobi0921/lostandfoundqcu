@@ -845,8 +845,6 @@ const loadingSkeleton = () => `
   </div>
   <p class="sr-only" role="status">Loading…</p>`;
 
-const statusStamp = (status, labels = ITEM_STATUS) => `<span class="stamp stamp--${esc(status)}">${esc(labels[status] ?? status)}</span>`;
-
 const statusBadge = (status, labels = ITEM_STATUS) => {
   // One meaning per colour: green = good news, amber = waiting on someone,
   // red = a final no. Normal states (still looking, in custody, retained) stay neutral.

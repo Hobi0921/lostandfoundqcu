@@ -257,11 +257,6 @@
 [data-theme] .big-tag .stamp { background: var(--surface); color: var(--ink); box-shadow: var(--lift); }
 [data-theme] .login__panel { border-radius: var(--r-xl); box-shadow: var(--card-edge), var(--lift); }
 [data-theme] .login__heading { font-size: 1.75rem; font-weight: 700; letter-spacing: 0; }
-[data-theme] .demo-accounts__list { gap: 0; border-radius: 14px; box-shadow: var(--card-edge); overflow: hidden; }
-[data-theme] .demo-account { background: var(--surface); border-radius: 0; box-shadow: inset 0 -1px 0 var(--hairline-soft); }
-[data-theme] .demo-account:last-child { box-shadow: none; }
-[data-theme] .demo-account b { font-weight: 600; }
-[data-theme] .demo-account:active { background: var(--surface-2); }
 
 /* ---------- Shell ---------- */
 [data-theme] .brand { letter-spacing: -0.01em; font-weight: 600; }
@@ -293,11 +288,9 @@
 [data-theme] .btn:active:not(:disabled) { background: var(--accent-active); }
 [data-theme] .btn:disabled { opacity: 1; background: var(--accent-disabled); color: var(--on-accent-disabled); }
 [data-theme] .btn--secondary,
-[data-theme] .btn--ghost-light,
-[data-theme] .btn--microsoft { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+[data-theme] .btn--ghost-light { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 [data-theme] .btn--secondary:active:not(:disabled),
-[data-theme] .btn--ghost-light:active:not(:disabled),
-[data-theme] .btn--microsoft:active:not(:disabled) { background: var(--surface-2); }
+[data-theme] .btn--ghost-light:active:not(:disabled) { background: var(--surface-2); }
 [data-theme] .btn--secondary:disabled, [data-theme] .btn--ghost-light:disabled { background: var(--surface); color: var(--ink-muted); box-shadow: inset 0 0 0 1px var(--border-strong); }
 [data-theme] .btn--danger { background: var(--surface); color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
 [data-theme] .btn--danger:active:not(:disabled) { background: var(--danger-tint); }
@@ -306,7 +299,7 @@
 [data-theme] .btn--small { min-height: 36px; padding: 0 16px; font-size: .875rem; }
 [data-theme] .btn.is-busy::after { border-color: color-mix(in srgb, var(--on-accent) 35%, transparent); border-top-color: var(--on-accent); }
 [data-theme] .btn--secondary.is-busy::after, [data-theme] .btn--danger.is-busy::after,
-[data-theme] .btn--ghost-light.is-busy::after, [data-theme] .btn--microsoft.is-busy::after { border-color: var(--hairline); border-top-color: var(--ink); }
+[data-theme] .btn--ghost-light.is-busy::after { border-color: var(--hairline); border-top-color: var(--ink); }
 
 /* ---------- Fields: hairline outline, focus = 2px ink (no glow) ---------- */
 [data-theme] input[type="text"], [data-theme] input[type="email"], [data-theme] input[type="number"],
@@ -378,10 +371,6 @@
   color: var(--red); text-decoration: underline; text-underline-offset: 2px;
 }
 [data-theme] .form-errors__link:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
-
-[data-theme] .segmented { background: var(--seg-track); border-color: transparent; }
-[data-theme] .segmented span { color: var(--ink-muted); }
-[data-theme] .segmented input:checked + span { background: var(--seg-thumb); color: var(--ink); box-shadow: var(--lift); }
 
 [data-theme] .pill { background: var(--surface); box-shadow: var(--card-edge); }
 [data-theme] .badge { background: var(--badge-neutral-bg); color: var(--ink); font-weight: 600; }
@@ -644,12 +633,10 @@
 
 [data-theme] .list > li { color: var(--ink-muted); border-bottom-color: var(--hairline-soft); }
 [data-theme] .list__main b { font-weight: 600; }
-[data-theme] .list__link, [data-theme] .pair a, [data-theme] .todo a { text-decoration: none; }
+[data-theme] .list__link, [data-theme] .pair a { text-decoration: none; }
 [data-theme] .list__link:hover b, [data-theme] .pair a:hover b { color: var(--ink); text-decoration: underline; }
-[data-theme] .todo__count { font-weight: 700; letter-spacing: 0; }
 
 [data-theme] .note { background: var(--surface-2); color: var(--ink-body); }
-[data-theme] .note--warn { background: var(--warn-bg); color: var(--warn-ink); }
 [data-theme] .empty { background: var(--surface-2); }
 [data-theme] .empty b { font-weight: 600; letter-spacing: 0; }
 [data-theme] th { color: var(--ink); font-weight: 600; }
@@ -726,12 +713,10 @@
 
 /* ---------- Hover (pointer only) ---------- */
 @media (hover: hover) and (pointer: fine) {
-  [data-theme] .demo-account:hover { background: var(--surface-2); }
   [data-theme] .nav__link:hover:not([aria-current="page"]) { color: var(--ink); background: var(--surface-2); }
   [data-theme] .btn:hover:not(:disabled) { opacity: 1; background: var(--accent-active); }
   [data-theme] .btn--secondary:hover:not(:disabled),
-  [data-theme] .btn--ghost-light:hover:not(:disabled),
-  [data-theme] .btn--microsoft:hover:not(:disabled) { background: var(--surface-2); }
+  [data-theme] .btn--ghost-light:hover:not(:disabled) { background: var(--surface-2); }
   [data-theme] .btn--danger:hover:not(:disabled) { background: var(--danger-tint); }
   [data-theme] .btn--success:hover:not(:disabled) { background: var(--strong-hover); }
   [data-theme] .icon-btn:hover { background: var(--surface-2); }
