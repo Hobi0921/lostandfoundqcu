@@ -4,6 +4,8 @@
   "private": true,
   "description": "iFind QCU, the lost and found system of Quezon City University (front-end prototype).",
   "scripts": {
-    "start": "node server.js"
+    "start": "C:/xampp/php/php.exe -S 127.0.0.1:8000 router.php",
+    "db:reset": "C:/xampp/php/php.exe database/reset.php",
+    "test": "C:/xampp/php/php.exe tests/run.php"
   }
 }

@@ -1,0 +1,87 @@
+<?php
+// Real bcrypt (cost 10) so an unknown email costs the same time as a wrong password.
+const DUMMY_HASH = '$2y$10$gVn.N0.8iJdSFej0CZk3vu6Ws81wIzF7h2uJ9Bdm.ZB.H1jIyH2GK';
+
+function cookie_secure(array $server): bool {
+    if (!empty($server['HTTPS']) && strtolower($server['HTTPS']) !== 'off') return true;
+    return in_array($server['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+        && strtolower($server['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+}
+
+function start_session(array $server): void {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.gc_maxlifetime', '28800');
+    session_name('ifind');
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => cookie_secure($server)]);
+    session_start();
+}
+
+function end_session(): void {
+    $_SESSION = [];
+    if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
+}
+
+function find_actor(PDO $db, int $id): ?array {
+    $st = $db->prepare('SELECT u.user_id, u.role_id, u.institutional_email, u.school_id_no, u.last_name, u.first_name, u.department, u.contact_no, u.account_status, u.date_registered, r.role_name
+        FROM `user` u JOIN role r ON r.role_id = u.role_id WHERE u.user_id = ?');
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+function current_actor(PDO $db): ?array {
+    $id = $_SESSION['user_id'] ?? null;
+    if (!is_int($id)) return null;
+    $row = find_actor($db, $id);
+    if (!$row || $row['institutional_email'] !== ($_SESSION['email'] ?? null) || $row['account_status'] !== 'active') {
+        end_session();
+        return null;
+    }
+    return $row;
+}
+
+function set_audit_context(PDO $db, ?int $userId, string $ip): void {
+    $db->prepare('SET @app_user_id = ?, @app_ip = ?')->execute([$userId, $ip]);
+}
+
+function me_payload(?array $actor): array {
+    return ['user' => $actor, 'role' => $actor['role_name'] ?? null,
+        'can' => $actor ? actions_for_role($actor['role_name']) : [], 'testing' => (bool)(config()['testing'] ?? false)];
+}
+
+function action_me(PDO $db, ?array $actor, array $in): array { return me_payload($actor); }
+
+function action_signOut(PDO $db, ?array $actor, array $in): null { end_session(); return null; }
+
+// Behind cloudflared every request comes from loopback; trust its header only then.
+function client_ip(array $server): string {
+    $ip = $server['REMOTE_ADDR'] ?? '';
+    return in_array($ip, ['127.0.0.1', '::1'], true) ? ($server['HTTP_CF_CONNECTING_IP'] ?? $ip) : $ip;
+}
+
+function action_signIn(PDO $db, ?array $actor, array $in): array {
+    $email = is_string($in['email'] ?? null) ? strtolower(trim($in['email'])) : '';
+    $password = is_string($in['password'] ?? null) ? $in['password'] : '';
+
+    // The lock is per email and caller, so a stranger's wrong tries can't lock the real user out.
+    $key = $email . '|' . client_ip($_SERVER);
+    $st = $db->prepare('SELECT COUNT(*) FROM sign_in_attempt WHERE email = ? AND attempted_at > NOW() - INTERVAL 15 MINUTE');
+    $st->execute([$key]);
+    if ((int)$st->fetchColumn() >= 5) throw new ApiError(429, 'Too many tries. Wait 15 minutes and try again.');
+
+    $st = $db->prepare('SELECT user_id, institutional_email, password_hash, account_status FROM `user` WHERE institutional_email = ?');
+    $st->execute([$email]);
+    $row = $st->fetch();
+    // Always verify, so unknown emails and NULL hashes take the same time.
+    $ok = password_verify($password, $row['password_hash'] ?? DUMMY_HASH) && $row && $row['password_hash'] !== null;
+    if (!$ok) {
+        $db->prepare('INSERT INTO sign_in_attempt (email) VALUES (?)')->execute([$key]);
+        throw new ApiError(400, 'Wrong email or password.');
+    }
+    if ($row['account_status'] !== 'active') throw new ApiError(403, 'This account is suspended. Contact the MIS Office.');
+
+    $db->prepare('DELETE FROM sign_in_attempt WHERE email = ?')->execute([$key]);
+    if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
+    $_SESSION = ['user_id' => (int)$row['user_id'], 'email' => $row['institutional_email']];
+    return me_payload(find_actor($db, (int)$row['user_id']));
+}

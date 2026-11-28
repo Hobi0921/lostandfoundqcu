@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "site",
-      "runtimeExecutable": "jwebserver",
-      "runtimeArgs": ["-p", "8000", "-b", "127.0.0.1"],
+      "runtimeExecutable": "C:/xampp/php/php.exe",
+      "runtimeArgs": ["-S", "127.0.0.1:8000", "router.php"],
       "port": 8000
     }
   ]

@@ -1,1 +1,4 @@
 .superpowers/
+config.php
+uploads/*
+!uploads/.htaccess

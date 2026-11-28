@@ -389,5 +389,5 @@
   - the demo data in the database, with "Reset demo data"
 - [ ] **Step 3: Check.**
   - `grep -n "demo-data.js\|resets when the page reloads\|mock database" README.md PRODUCT.md` gives no output.
-  - `git grep -n "ryan.Tumbler7\|reese.Admin94"` gives no output, so no demo password is committed.
+  - `git grep -n -F -f <(C:/xampp/php/php.exe -r '$c = require "config.php"; echo implode("\n", array_values($c["demo_passwords"]));')` gives no output, so no current demo password is committed.
 - [ ] **Step 4: Commit.**

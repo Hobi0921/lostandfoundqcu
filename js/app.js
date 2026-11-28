@@ -1,34 +1,24 @@
 /* ==========================================================
-   iFind QCU | app.js  (client tier prototype)
+   iFind QCU | app.js  (the browser tier)
 
+   0. Settings
    1. Utilities
-   2. Mock database (one array per ERD table)
-   3. Seed data
-   4. Data layer: transactions, audit trigger, stored procedures
-   5. Offline intake buffer (IndexedDB)
-   6. Session, navigation and routing
-   7. Views
-   8. Modals
-   9. Global events and boot
+   2. Status labels
+   3. API: every read and write is a POST to api/index.php
+   4. Offline intake buffer (IndexedDB)
+   5. Session, navigation and routing
+   6. Views
+   7. Modals
+   8. Global events and boot
 
-   The mock database in section 2 stands in for the MySQL
-   server. Every write goes through transaction(), so when the
-   real backend exists, replace the body of each api.* method
-   with a fetch() to your endpoint. The views don't need to change.
+   The PHP server owns the data, the permissions and the audit
+   trail. This file only shows what the server returns, and the
+   server decides what each account may do.
    ========================================================== */
 'use strict';
 
 /* ---------- 0. Settings ---------- */
 const CONFIG = {
-  allowedDomain: 'qcu.edu.ph',
-  /*
-   * Drafting only: gives a role to an account the first time it signs in,
-   * so you can reach the office pages before the database exists.
-   * Example: 'your.name@qcu.edu.ph': 'Administrator'
-   * With a real backend, roles come from the USER table instead.
-   */
-  startingRoles: {
-  },
   /*
    * Where items are kept and how students pick them up. Shown in "How pickup
    * works" and the item window. An empty value leaves its sentence out.
@@ -50,8 +40,6 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
 const nowIso = () => new Date().toISOString();
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
-const addDays = (iso, n) => new Date(new Date(iso).getTime() + n * 86400000).toISOString().slice(0, 10);
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
 /** "today", "yesterday", "3 days ago", then the date once it's two weeks old. */
@@ -66,10 +54,6 @@ const relDate = (iso) => {
 /** "Belmonte Building" → "Belmonte", for tight meta lines; the modal keeps the full name. */
 const shortBuilding = (name) => String(name ?? '').replace(/ Building$/, '');
 const fmtDateTime = (iso) => (iso ? new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
-const daysUntil = (dateStr) => Math.ceil((new Date(dateStr + 'T23:59:59') - Date.now()) / 86400000);
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const normalize = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-const words = (s) => new Set(normalize(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2));
 
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -80,8 +64,7 @@ function uuid() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-const refCode = (r) => `${r.report_type === 'lost' ? 'L' : 'F'}-${String(r.report_id).padStart(4, '0')}`;
-const safeImg = (src) => (typeof src === 'string' && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(src) ? src : '');
+const safeImg = (src) => (typeof src === 'string' && (/^data:image\/(png|jpe?g|gif|webp);base64,/.test(src) || /^api\/file\.php\?kind=(item|proof|signature)&id=\d+$/.test(src)) ? src : '');
 
 /* ---------- Motion helpers ---------- */
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,7 +139,7 @@ async function withBusy(btn, fn) {
   try {
     return await fn();
   } catch (err) {
-    toast(err.message || 'Something went wrong. Try again.', 'error');
+    if (!err.sessionEnded) toast(err.message || 'Something went wrong. Try again.', 'error');
     return undefined;
   } finally {
     if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
@@ -197,97 +180,6 @@ const CATEGORY_ICON = {
 };
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
-/* ---------- 2. Mock database ---------- */
-const DB = {
-  role: [], user: [], item_category: [], campus_location: [],
-  item_report: [], verification_question: [], item_photo: [],
-  custody_record: [], match_suggestion: [],
-  claim: [], claim_answer: [], claim_proof: [],
-  retrieval_log: [], notification: [], audit_log: [], offline_sync_log: [],
-};
-
-const PK = {
-  role: 'role_id', user: 'user_id', item_category: 'category_id', campus_location: 'location_id',
-  item_report: 'report_id', verification_question: 'question_id', item_photo: 'photo_id',
-  custody_record: 'custody_id', match_suggestion: 'match_id',
-  claim: 'claim_id', claim_answer: 'answer_id', claim_proof: 'proof_id',
-  retrieval_log: 'retrieval_id', notification: 'notification_id', audit_log: 'audit_id', offline_sync_log: 'sync_id',
-};
-
-let SEQ = {};
-let auditActor = null;
-let seeding = false;
-
-const nextId = (table) => (SEQ[table] = (SEQ[table] || 0) + 1);
-const find = (table, id) => DB[table].find((row) => row[PK[table]] === Number(id));
-const where = (table, pred) => DB[table].filter(pred);
-
-function insert(table, row) {
-  const record = { [PK[table]]: nextId(table), ...row };
-  DB[table].push(record);
-  if (table !== 'audit_log') auditTrigger(table, record[PK[table]], 'INSERT', null, record);
-  return record;
-}
-
-function update(table, id, changes) {
-  const record = find(table, id);
-  if (!record) throw new Error(`Record ${table} #${id} no longer exists.`);
-  const before = {};
-  Object.keys(changes).forEach((k) => { before[k] = record[k]; });
-  Object.assign(record, changes);
-  auditTrigger(table, record[PK[table]], 'UPDATE', before, changes);
-  return record;
-}
-
-/** Keeps images and signatures out of the audit trail. */
-function redact(obj) {
-  if (!obj) return obj;
-  const out = {};
-  for (const [k, v] of Object.entries(obj)) {
-    out[k] = typeof v === 'string' && v.length > 160 ? '[file data]' : v;
-  }
-  return out;
-}
-
-/** Simulates the AFTER INSERT / AFTER UPDATE triggers that write AUDIT_LOG. */
-function auditTrigger(entity, entityId, action, oldValue, newValue) {
-  if (seeding) return;
-  insert('audit_log', {
-    user_id: auditActor,
-    entity_name: entity,
-    entity_id: entityId,
-    action_type: action,
-    old_value: oldValue ? JSON.stringify(redact(oldValue)) : null,
-    new_value: JSON.stringify(redact(newValue)),
-    ip_address: '10.10.0.24',
-    action_timestamp: nowIso(),
-  });
-}
-
-const ROLE = {
-  STUDENT: 'Student', STAFF: 'Faculty/Staff', CUSTODIAN: 'Custodian', GUARD: 'Security Guard', ADMIN: 'Administrator',
-};
-
-/** The one permission table: action -> roles allowed. Every api method checks it first. */
-const CAN = {
-  reportLost: [ROLE.STUDENT, ROLE.STAFF],
-  logFound: [ROLE.STUDENT, ROLE.STAFF, ROLE.CUSTODIAN, ROLE.GUARD, ROLE.ADMIN],
-  claim: [ROLE.STUDENT, ROLE.STAFF],
-  myItems: [ROLE.STUDENT, ROLE.STAFF],
-  officeWork: [ROLE.CUSTODIAN, ROLE.GUARD, ROLE.ADMIN],
-  seePrivate: [ROLE.CUSTODIAN, ROLE.ADMIN],
-  reviewClaims: [ROLE.CUSTODIAN, ROLE.ADMIN],
-  reviewMatches: [ROLE.CUSTODIAN, ROLE.ADMIN],
-  viewDisposal: [ROLE.CUSTODIAN, ROLE.ADMIN],
-  approveDisposal: [ROLE.CUSTODIAN],
-  auditLog: [ROLE.ADMIN],
-};
-const can = (action, roleName = Session.role) => !!CAN[action]?.includes(roleName);
-
-/** Retention period per category (the 60 / 90 / 180 day lifecycle). */
-const RETENTION_DAYS = { Electronics: 180, 'IDs and cards': 180, Keys: 180, Clothing: 60, 'Tumblers and bottles': 60, Umbrellas: 60 };
-const retentionFor = (categoryId) => RETENTION_DAYS[find('item_category', categoryId)?.category_name] ?? 90;
-
 const ITEM_STATUS = {
   open: 'Still looking',
   pending_surrender: 'Awaiting turnover',
@@ -300,182 +192,48 @@ const ITEM_STATUS = {
 };
 const CLAIM_STATUS = { pending: 'Being checked', approved: 'Ready for pickup', rejected: 'Not approved', released: 'Picked up' };
 const DISPOSAL_STATUS = { retained: 'Retained', pending_disposal: 'Awaiting 2nd approval', disposed: 'Disposed', released: 'Released to owner' };
-
-/* ---------- 3. Reference data ----------
-   Lookup rows the app needs to work. Keep these in the same order as the
-   INSERTs in database/schema.sql so the IDs match. */
-function seedReferenceData() {
-  [
-    [ROLE.STUDENT, 'Can report, search, and claim items.'],
-    [ROLE.STAFF, 'Can report, search, and claim items.'],
-    [ROLE.CUSTODIAN, 'Manages custody, reviews claims, approves disposal.'],
-    [ROLE.GUARD, 'Receives turnovers and releases items.'],
-    [ROLE.ADMIN, 'Full access, including the activity log.'],
-  ].forEach(([role_name, description]) => insert('role', { role_name, description }));
-
-  ['Electronics', 'IDs and cards', 'Bags', 'Books and notes', 'Clothing', 'Keys', 'Tumblers and bottles', 'Accessories', 'Umbrellas', 'Others']
-    .forEach((category_name) => insert('item_category', { category_name, description: '' }));
-
-  ['Bautista Building', 'New Academic Building', 'Belmonte Building', 'Open Grounds (OG)', 'Admin Building', 'Korphil Building']
-    .forEach((building_name) => insert('campus_location', {
-      building_name, location_type: building_name.startsWith('Open') ? 'open area' : 'building',
-    }));
-}
-
-/** Resets the in-memory database. The testing build also loads js/demo-data.js. */
-function loadData() {
-  seeding = true;
-  Object.keys(DB).forEach((k) => { DB[k] = []; });
-  SEQ = {};
-  seedReferenceData();
-  if (typeof seedDemoData === 'function') seedDemoData(); // testing build only
-  seeding = false;
-}
-
-/* ---------- 4. Data layer ---------- */
+/* ---------- 4. Data layer: the PHP API ---------- */
 const Net = { simulatedOffline: false };
 const isOffline = () => !navigator.onLine || Net.simulatedOffline;
 
-/**
- * Every write runs here. It mimics a server transaction:
- * network delay, then COMMIT on success or ROLLBACK on error.
- * The UI refreshes only after this resolves.
- */
-async function transaction(procedure) {
-  if (isOffline()) throw new Error('No connection to the database server. Reconnect and try again.');
-  await sleep(200 + Math.random() * 250);
-  const snapshot = structuredClone(DB);
-  const seqSnapshot = { ...SEQ };
-  auditActor = Session.user?.user_id ?? null;
-  try {
-    return procedure(auditActor);
-  } catch (err) {
-    Object.keys(snapshot).forEach((k) => { DB[k] = snapshot[k]; }); // ROLLBACK
-    SEQ = seqSnapshot;
-    throw err;
-  } finally {
-    auditActor = null;
-  }
-}
+const NO_CONNECTION = 'No connection to the database server. Reconnect and try again.';
+// "Pretend I'm offline" blocks writes only; reads still work
+const WRITES = new Set(['fileReport', 'syncBuffered', 'fileClaim', 'markRead', 'markAllRead', 'receiveItem', 'reviewClaim', 'releaseItem', 'setMatch', 'approveDisposal', 'resetDemo']);
 
-async function read(fn) {
-  await sleep(60);
-  return fn();
-}
-
-function roleOf(userId) {
-  const user = find('user', userId);
-  return user ? find('role', user.role_id).role_name : null;
-}
-
-const DENIED = "Your account doesn't have permission to do that.";
-
-function requireCan(actorId, action) {
-  if (!can(action, roleOf(actorId))) throw new Error(DENIED);
-  return find('user', actorId);
-}
-
-/** Personal reads (activity, inbox) are for the signed-in user's own rows only. */
-function requireSelf(userId) {
-  if (userId !== Session.user?.user_id) throw new Error(DENIED);
-}
-
-/** A read() that first checks the signed-in user may do `action`. */
-const guarded = (action, fn) => read(() => {
-  requireCan(Session.user?.user_id, action);
-  return fn();
-});
-
-const fullName = (userId) => {
-  const user = find('user', userId);
-  return user ? `${user.first_name} ${user.last_name}` : '—';
+/** Who is signed in and what they may do. Filled from the server's `me` and `signIn`. */
+const Session = {
+  user: null, role: null, can: [], testing: false,
+  get isConsole() { return can('officeWork'); },
+  set({ user, role, can: allowed, testing }) { Object.assign(this, { user, role, can: allowed || [], testing: !!testing }); },
+  clear() { Object.assign(this, { user: null, role: null, can: [], testing: false }); },
 };
+const can = (action) => Session.can.includes(action);
 
-function notify(userId, notif_type, message, extra = {}) {
-  insert('notification', {
-    user_id: userId, report_id: null, claim_id: null, notif_type,
-    channel: 'in_app', message, is_read: false, date_sent: nowIso(), ...extra,
-  });
-}
-
-function notifyRoles(roles, notif_type, message, extra) {
-  DB.user
-    .filter((u) => roles.includes(find('role', u.role_id).role_name) && u.account_status === 'active')
-    .forEach((u) => notify(u.user_id, notif_type, message, extra));
-}
-
-/** Joined read model for one report. What is private depends on the viewer's role. */
-function reportView(r, viewerId = Session.user?.user_id) {
-  const role = roleOf(viewerId);
-  const seesPrivate = can('seePrivate', role) || (r.reporter_id === viewerId && can('myItems', role));
-  const isOffice = can('officeWork', role);
-  const location = find('campus_location', r.location_id);
-  const custody = DB.custody_record.find((c) => c.report_id === r.report_id) || null;
-  const view = {
-    ...r,
-    ref: refCode(r),
-    category: find('item_category', r.category_id)?.category_name ?? '—',
-    building: location?.building_name ?? '—',
-    location: [location?.building_name ?? '—', r.location_details].filter(Boolean).join(', '),
-    photos: where('item_photo', (p) => p.report_id === r.report_id),
-    questions: where('verification_question', (q) => q.report_id === r.report_id)
-      .map(({ question_id, question_text, is_required, expected_answer }) => (seesPrivate
-        ? { question_id, question_text, is_required, expected_answer }
-        : { question_id, question_text, is_required })),
-    custody: isOffice ? custody : null,
-    reporter: isOffice ? fullName(r.reporter_id) : null,
-  };
-  if (!seesPrivate) delete view.distinguishing_marks; // private: used for verification only
-  if (!isOffice && r.reporter_id !== viewerId) delete view.reporter_id;
-  return view;
-}
-
-/**
- * Found items that may be one of this user's open lost reports: suggested by
- * sp_generate_matches or confirmed by the office, and still at the office.
- */
-function userMatches(userId) {
-  return DB.match_suggestion
-    .filter((m) => ['suggested', 'confirmed'].includes(m.match_status))
-    .map((m) => ({ m, lost: find('item_report', m.lost_report_id), found: find('item_report', m.found_report_id) }))
-    .filter(({ lost, found }) => lost?.reporter_id === userId && lost.item_status === 'open'
-      && found && !found.is_archived && ['in_custody', 'claim_pending'].includes(found.item_status))
-    .sort((a, b) => (b.m.match_status === 'confirmed') - (a.m.match_status === 'confirmed') || b.m.match_score - a.m.match_score)
-    .map(({ m, lost, found }) => ({ confirmed: m.match_status === 'confirmed', lost: reportView(lost), found: reportView(found) }));
-}
-
-/** This user's live claim on an item (being checked or ready for pickup), if any. */
-const activeClaimOn = (reportId, userId) => DB.claim
-  .find((c) => c.report_id === reportId && c.claimant_id === userId && ['pending', 'approved'].includes(c.claim_status)) || null;
-
-/** sp_generate_matches: scores a report against open reports of the opposite type. */
-function spGenerateMatches(report) {
-  const opposite = report.report_type === 'lost' ? 'found' : 'lost';
-  const active = ['open', 'pending_surrender', 'in_custody'];
-  const mine = words(`${report.item_name} ${report.item_description}`);
-
-  where('item_report', (o) => o.report_type === opposite && active.includes(o.item_status) && !o.is_archived)
-    .forEach((other) => {
-      const theirs = words(`${other.item_name} ${other.item_description}`);
-      const shared = [...mine].filter((w) => theirs.has(w)).length;
-      const union = new Set([...mine, ...theirs]).size || 1;
-      const score = 0.4 * (report.category_id === other.category_id)
-        + 0.2 * (report.location_id === other.location_id)
-        + 0.4 * (shared / union);
-      if (score < 0.5) return;
-
-      const lost = report.report_type === 'lost' ? report : other;
-      const found = report.report_type === 'lost' ? other : report;
-      const exists = DB.match_suggestion.some((m) => m.lost_report_id === lost.report_id && m.found_report_id === found.report_id);
-      if (exists) return;
-
-      insert('match_suggestion', {
-        lost_report_id: lost.report_id, found_report_id: found.report_id,
-        match_score: Math.round(score * 100) / 100, match_status: 'suggested', generated_at: nowIso(),
-      });
+/** POSTs one action to the PHP API. Resolves with `data`; throws Error(message) otherwise. */
+async function post(action, body = {}) {
+  if (Net.simulatedOffline && WRITES.has(action)) throw new Error(NO_CONNECTION);
+  let res;
+  try {
+    res = await fetch(`api/index.php?action=${encodeURIComponent(action)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-iFind': '1' },
+      credentials: 'same-origin',
+      body: JSON.stringify(body),
     });
+  } catch {
+    throw new Error(NO_CONNECTION);
+  }
+  let json;
+  try { json = await res.json(); } catch { throw new Error('Something went wrong. Try again.'); }
+  if (res.status === 401 && action !== 'signIn' && action !== 'me') {
+    sessionEnded();
+    const err = new Error(json?.error || 'Your session ended. Sign in again.');
+    err.sessionEnded = true;
+    throw err;
+  }
+  if (!json?.ok) throw new Error(json?.error || 'Something went wrong. Try again.');
+  return json.data;
 }
-
 /**
  * Shared report validation. The form runs it before submitting or saving
  * offline, and the server procedure runs it again (never trust the client).
@@ -483,8 +241,8 @@ function spGenerateMatches(report) {
 function validateReport(p) {
   if (!['lost', 'found'].includes(p.report_type)) throw new Error('Choose whether the item was lost or found.');
   if (String(p.item_name ?? '').trim().length < 3) throw new Error('Add the item name (at least 3 characters).');
-  if (!find('item_category', p.category_id)) throw new Error('Choose a category.');
-  if (!find('campus_location', p.location_id)) throw new Error('Choose a building.');
+  if (!p.category_id) throw new Error('Choose a category.');
+  if (!p.location_id) throw new Error('Choose a building.');
   if (String(p.location_details ?? '').trim().length > 200) throw new Error('Keep the exact spot under 200 characters.');
   if (p.report_type === 'found' && String(p.location_details ?? '').trim().length < 3) throw new Error('Say where exactly you found it.');
   if (!p.date_occurred) throw new Error('Add the date.');
@@ -494,383 +252,43 @@ function validateReport(p) {
   return questions;
 }
 
-function procFileReport(actor, p) {
-  const questions = validateReport(p);
-  const name = String(p.item_name).trim();
-  const description = String(p.item_description ?? '').trim();
-
-  const report = insert('item_report', {
-    reporter_id: actor,
-    category_id: Number(p.category_id),
-    location_id: Number(p.location_id),
-    location_details: String(p.location_details ?? '').trim().slice(0, 200),
-    report_type: p.report_type,
-    item_name: name.slice(0, 120),
-    item_description: description.slice(0, 1000),
-    distinguishing_marks: String(p.distinguishing_marks ?? '').trim().slice(0, 500),
-    date_occurred: new Date(p.date_occurred).toISOString(),
-    date_reported: nowIso(),
-    item_status: p.report_type === 'lost' ? 'open' : 'pending_surrender',
-    is_archived: false,
-  });
-
-  (p.photos || []).slice(0, 3).forEach((ph) => {
-    // Real server: save to /uploads/items/ and store the path.
-    if (safeImg(ph.dataUrl)) insert('item_photo', { report_id: report.report_id, file_path: ph.dataUrl, uploaded_at: nowIso() });
-  });
-
-  questions.slice(0, 3).forEach((q) => insert('verification_question', {
-    report_id: report.report_id,
-    question_text: q.question_text.trim().slice(0, 200),
-    expected_answer: q.expected_answer.trim().slice(0, 120),
-    is_required: true,
-  }));
-
-  if (report.report_type === 'found') {
-    notifyRoles([ROLE.CUSTODIAN, ROLE.GUARD], 'turnover', `A found "${report.item_name}" was reported. Expect a turnover.`, { report_id: report.report_id });
-  }
-
-  const before = DB.match_suggestion.length;
-  spGenerateMatches(report);
-  DB.match_suggestion.slice(before).forEach((m) => {
-    const lost = find('item_report', m.lost_report_id);
-    notify(lost.reporter_id, 'match', `A found item may match your lost "${lost.item_name}". Open Browse found items to take a look.`, { report_id: m.found_report_id });
-  });
-
-  return report;
-}
-
 const api = {
-  /*
-   * Auth: Microsoft sign-in (Microsoft Entra ID) is simulated here.
-   * Real flow: redirect with MSAL, then the server validates the ID token and
-   * checks the QCU tenant ID (tid claim), not just the email domain.
-   * Roles come from the USER table, so students and faculty use the same button.
-   */
-  signIn(email) {
-    const clean = normalize(email);
-    const [local, domain] = clean.split('@');
-    if (!/^[a-z0-9._%+-]+$/.test(local || '') || domain !== CONFIG.allowedDomain) {
-      return Promise.reject(new Error('Use your @qcu.edu.ph Microsoft account.'));
-    }
-    return transaction(() => {
-      let user = DB.user.find((u) => u.institutional_email === clean);
-      if (!user) {
-        const parts = local.split(/[._]/);
-        const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
-        const startingRole = Object.entries(CONFIG.startingRoles).find(([e]) => normalize(e) === clean)?.[1];
-        const role = DB.role.find((r) => r.role_name === startingRole) || DB.role.find((r) => r.role_name === ROLE.STUDENT);
-        user = insert('user', {
-          role_id: role.role_id, institutional_email: clean, school_id_no: '', last_name: cap(parts[1] || ''), first_name: cap(parts[0]),
-          department: '', contact_no: '', account_status: 'active', date_registered: nowIso(),
-        });
-      }
-      if (user.account_status !== 'active') throw new Error('This account is suspended. Contact the MIS Office.');
-      return user;
-    });
-  },
-
-  lookups: () => read(() => ({ categories: DB.item_category, locations: DB.campus_location })),
-
-  catalog: ({ q = '', category = '', location = '' } = {}) => read(() => {
-    const term = normalize(q);
-    return DB.item_report
-      .filter((r) => r.report_type === 'found' && !r.is_archived && ['in_custody', 'claim_pending', 'pending_surrender'].includes(r.item_status))
-      .filter((r) => !category || r.category_id === Number(category))
-      .filter((r) => !location || r.location_id === Number(location))
-      .filter((r) => !term || normalize(`${r.item_name} ${r.item_description} ${r.location_details ?? ''}`).includes(term))
-      .sort((a, b) => b.date_reported.localeCompare(a.date_reported))
-      .map((r) => reportView(r));
-  }),
-
-  item: (id) => read(() => {
-    const r = find('item_report', id);
-    if (!r) throw new Error('That item no longer exists.');
-    if (r.report_type === 'lost' && !can('officeWork') && r.reporter_id !== Session.user?.user_id) throw new Error(DENIED);
-    return reportView(r);
-  }),
-
-  fileReport: (payload) => transaction((actor) => {
-    requireCan(actor, payload.report_type === 'lost' ? 'reportLost' : 'logFound');
-    return procFileReport(actor, payload);
-  }),
-
-  /** Flushes one buffered report and logs it in OFFLINE_SYNC_LOG, atomically. */
-  syncBuffered: (item) => transaction((actor) => {
-    requireCan(actor, item.payload.report_type === 'lost' ? 'reportLost' : 'logFound');
-    const report = procFileReport(actor, item.payload);
-    insert('offline_sync_log', {
-      user_id: actor, device_id: item.device_id,
-      payload: JSON.stringify(redact({ ...item.payload, photos: `${item.payload.photos?.length || 0} photo(s)`, questions: undefined })),
-      sync_status: 'synced', queued_at: item.queued_at, synced_at: nowIso(),
-    });
-    return report;
-  }),
-
-  myActivity: (userId) => read(() => {
-    requireSelf(userId);
-    return {
-      reports: where('item_report', (r) => r.reporter_id === userId)
-        .sort((a, b) => b.date_reported.localeCompare(a.date_reported))
-        .map((r) => reportView(r)),
-      claims: where('claim', (c) => c.claimant_id === userId)
-        .sort((a, b) => b.date_filed.localeCompare(a.date_filed))
-        .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id)) })),
-      matches: userMatches(userId),
-    };
-  }),
-
-  fileClaim: (reportId, { answers, statement, proofs }) => transaction((actor) => {
-    requireCan(actor, 'claim');
-    const report = find('item_report', reportId);
-    if (!report || report.report_type !== 'found') throw new Error('That item no longer exists.');
-    if (!['in_custody', 'claim_pending'].includes(report.item_status)) throw new Error('This item is not open for claims yet.');
-    if (report.reporter_id === actor) throw new Error("You can't claim an item you turned in.");
-    if (DB.claim.some((c) => c.report_id === report.report_id && c.claimant_id === actor && c.claim_status === 'pending')) {
-      throw new Error('You already have a claim in review for this item.');
-    }
-    const text = String(statement ?? '').trim();
-    if (text.length < 30) throw new Error('Describe why the item is yours (at least 30 characters).');
-
-    const questions = where('verification_question', (q) => q.report_id === report.report_id);
-    questions.forEach((q) => {
-      if (q.is_required && !String(answers[q.question_id] ?? '').trim()) throw new Error(`Answer: "${q.question_text}"`);
-    });
-
-    const claim = insert('claim', {
-      report_id: report.report_id, claimant_id: actor, date_filed: nowIso(), claim_status: 'pending',
-      ownership_statement: text.slice(0, 1500), reviewed_by: null, date_reviewed: null, admin_remarks: null,
-    });
-
-    const answerKey = (v) => normalize(v).replace(/[^a-z0-9]/g, ''); // "K.M." matches "KM"
-    questions.forEach((q) => {
-      const given = answerKey(answers[q.question_id]);
-      const expected = answerKey(q.expected_answer);
-      insert('claim_answer', {
-        claim_id: claim.claim_id, question_id: q.question_id,
-        submitted_answer: String(answers[q.question_id] ?? '').trim().slice(0, 120),
-        is_correct: given === expected || (given.length >= 3 && (given.includes(expected) || expected.includes(given))),
-      });
-    });
-
-    (proofs || []).slice(0, 3).forEach((p) => {
-      if (safeImg(p.dataUrl)) insert('claim_proof', { claim_id: claim.claim_id, proof_type: 'photo', file_path: p.dataUrl, uploaded_at: nowIso() });
-    });
-
-    if (report.item_status === 'in_custody') update('item_report', report.report_id, { item_status: 'claim_pending' });
-    notify(actor, 'claim', `Your claim for "${report.item_name}" was received and is in review.`, { claim_id: claim.claim_id });
-    notifyRoles(CAN.reviewClaims, 'claim', `New claim to review: "${report.item_name}".`, { claim_id: claim.claim_id });
-    return claim;
-  }),
-
-  notifications: (userId) => read(() => {
-    requireSelf(userId);
-    return where('notification', (n) => n.user_id === userId).sort((a, b) => b.date_sent.localeCompare(a.date_sent));
-  }),
-
-  unreadCount: (userId) => {
-    requireSelf(userId);
-    return DB.notification.filter((n) => n.user_id === userId && !n.is_read).length;
-  },
-
-  markRead: (ids) => transaction((actor) => {
-    ids.forEach((id) => {
-      const n = find('notification', id);
-      if (n && n.user_id === actor && !n.is_read) update('notification', id, { is_read: true });
-    });
-  }),
-
-  /* ----- Console ----- */
-  consoleCounts: () => guarded('officeWork', () => ({
-    turnovers: DB.item_report.filter((r) => r.item_status === 'pending_surrender').length,
-    claims: DB.claim.filter((c) => c.claim_status === 'pending').length,
-    releases: DB.claim.filter((c) => c.claim_status === 'approved').length,
-    matches: DB.match_suggestion.filter((m) => m.match_status === 'suggested').length,
-    disposals: DB.custody_record.filter((c) => ['retained', 'pending_disposal'].includes(c.disposal_status) && daysUntil(c.retention_deadline) < 0).length,
-  })),
-
-  turnoverQueue: () => guarded('officeWork', () => where('item_report', (r) => r.item_status === 'pending_surrender').map((r) => reportView(r))),
-
-  registry: () => guarded('officeWork', () => DB.custody_record
-    .map((c) => ({ ...c, item: reportView(find('item_report', c.report_id)), receiver: fullName(c.received_by) }))
-    .sort((a, b) => b.date_deposited.localeCompare(a.date_deposited))),
-
-  receiveItem: (reportId) => transaction((actor) => {
-    requireCan(actor, 'officeWork');
-    const report = find('item_report', reportId);
-    if (!report || report.item_status !== 'pending_surrender') throw new Error('This item was already received.');
-
-    const deposited = nowIso();
-    insert('custody_record', {
-      report_id: report.report_id, received_by: actor, storage_location: CONFIG.office.storage, date_deposited: deposited,
-      retention_deadline: addDays(deposited, retentionFor(report.category_id)),
-      disposal_status: 'retained', approved_by_one: null, approved_by_two: null, date_disposed: null,
-    });
-    update('item_report', report.report_id, { item_status: 'in_custody' });
-    notify(report.reporter_id, 'turnover', `Thanks for turning in "${report.item_name}". It's now listed for its owner to claim.`, { report_id: report.report_id });
-  }),
-
-  pendingClaims: () => guarded('reviewClaims', () => where('claim', (c) => c.claim_status === 'pending')
-    .sort((a, b) => a.date_filed.localeCompare(b.date_filed))
-    .map((c) => ({
-      ...c,
-      claimant: find('user', c.claimant_id),
-      item: reportView(find('item_report', c.report_id)),
-      answers: where('claim_answer', (a) => a.claim_id === c.claim_id)
-        .map((a) => ({ ...a, question: find('verification_question', a.question_id) })),
-      proofs: where('claim_proof', (p) => p.claim_id === c.claim_id),
-      competing: DB.claim.filter((o) => o.report_id === c.report_id && o.claim_id !== c.claim_id && o.claim_status === 'pending').length,
-    }))),
-
-  reviewClaim: (claimId, decision, remarks) => transaction((actor) => {
-    requireCan(actor, 'reviewClaims');
-    const claim = find('claim', claimId);
-    if (!claim || claim.claim_status !== 'pending') throw new Error('This claim was already reviewed.');
-    if (claim.claimant_id === actor) throw new Error("You can't review your own claim.");
-    if (!['approved', 'rejected'].includes(decision)) throw new Error('Choose approve or reject.');
-    const note = String(remarks ?? '').trim();
-    if (decision === 'rejected' && note.length < 5) throw new Error('Add a reason so the claimant knows why.');
-    const report = find('item_report', claim.report_id);
-
-    update('claim', claim.claim_id, { claim_status: decision, reviewed_by: actor, date_reviewed: nowIso(), admin_remarks: note.slice(0, 500) || null });
-
-    if (decision === 'approved') {
-      update('item_report', report.report_id, { item_status: 'awaiting_release' });
-      where('claim', (c) => c.report_id === report.report_id && c.claim_status === 'pending').forEach((other) => {
-        update('claim', other.claim_id, { claim_status: 'rejected', reviewed_by: actor, date_reviewed: nowIso(), admin_remarks: 'Another claim for this item was approved.' });
-        notify(other.claimant_id, 'claim', `Your claim for "${report.item_name}" was not approved.`, { claim_id: other.claim_id, channel: 'email' });
-      });
-      notify(claim.claimant_id, 'claim', `Your claim for "${report.item_name}" was approved. Pick it up from ${CONFIG.office.pickup}. Bring your school ID.`, { claim_id: claim.claim_id, channel: 'email' });
-    } else {
-      const stillPending = DB.claim.some((c) => c.report_id === report.report_id && c.claim_status === 'pending');
-      if (!stillPending) update('item_report', report.report_id, { item_status: 'in_custody' });
-      notify(claim.claimant_id, 'claim', `Your claim for "${report.item_name}" was not approved. Reason: ${note}`, { claim_id: claim.claim_id, channel: 'email' });
-    }
-  }),
-
-  releaseQueue: () => guarded('officeWork', () => ({
-    ready: where('claim', (c) => c.claim_status === 'approved').map((c) => ({
-      ...c,
-      claimant: find('user', c.claimant_id),
-      item: reportView(find('item_report', c.report_id)),
-    })),
-    history: [...DB.retrieval_log]
-      .sort((a, b) => b.date_released.localeCompare(a.date_released))
-      .map((l) => ({ ...l, releaser: fullName(l.released_by), item: reportView(find('item_report', find('claim', l.claim_id).report_id)) })),
-  })),
-
-  releaseItem: (claimId, form) => transaction((actor) => {
-    requireCan(actor, 'officeWork');
-    const claim = find('claim', claimId);
-    if (!claim || claim.claim_status !== 'approved') throw new Error('This claim is not ready for release.');
-    if (claim.claimant_id === actor) throw new Error("You can't release an item to yourself.");
-    const name = String(form.full_name ?? '').trim();
-    const age = Number(form.age);
-    if (name.length < 3) throw new Error("Enter the claimant's full name.");
-    if (!Number.isInteger(age) || age < 10 || age > 100) throw new Error('Enter a valid age.');
-    if (!String(form.school_id ?? '').trim()) throw new Error('Enter the school ID number you checked.');
-    if (!form.id_checked) throw new Error('Confirm that you checked the ID in person.');
-    if (!safeImg(form.signature)) throw new Error('The claimant needs to sign before release.');
-
-    insert('retrieval_log', {
-      claim_id: claim.claim_id, released_by: actor, claimant_full_name: name.slice(0, 120), claimant_age: age,
-      claimant_school_id: String(form.school_id).trim().slice(0, 30),
-      digital_signature: form.signature, // Real server: save SVG/PNG to /uploads/signatures/
-      date_released: nowIso(),
-    });
-    update('claim', claim.claim_id, { claim_status: 'released' });
-    update('item_report', claim.report_id, { item_status: 'returned' });
-
-    const custody = DB.custody_record.find((c) => c.report_id === claim.report_id);
-    if (custody) update('custody_record', custody.custody_id, { disposal_status: 'released' });
-
-    DB.match_suggestion
-      .filter((m) => m.found_report_id === claim.report_id && m.match_status !== 'dismissed')
-      .forEach((m) => {
-        const lost = find('item_report', m.lost_report_id);
-        if (lost.reporter_id === claim.claimant_id && lost.item_status === 'open') update('item_report', lost.report_id, { item_status: 'resolved' });
-      });
-
-    const report = find('item_report', claim.report_id);
-    notify(claim.claimant_id, 'release', `You picked up "${report.item_name}". This case is now closed.`, { claim_id: claim.claim_id });
-  }),
-
-  matches: () => guarded('reviewMatches', () => DB.match_suggestion
-    .map((m) => ({
-      ...m,
-      lost: reportView(find('item_report', m.lost_report_id)),
-      found: reportView(find('item_report', m.found_report_id)),
-    }))
-    .sort((a, b) => (a.match_status === 'suggested' ? -1 : 1) - (b.match_status === 'suggested' ? -1 : 1) || b.match_score - a.match_score)),
-
-  setMatch: (matchId, status) => transaction((actor) => {
-    requireCan(actor, 'reviewMatches');
-    if (!['confirmed', 'dismissed'].includes(status)) throw new Error('Choose same item or not a match.');
-    const m = find('match_suggestion', matchId);
-    if (!m || m.match_status !== 'suggested') throw new Error('This suggestion was already handled.');
-    update('match_suggestion', m.match_id, { match_status: status });
-    if (status === 'confirmed') {
-      const lost = find('item_report', m.lost_report_id);
-      const found = find('item_report', m.found_report_id);
-      notify(lost.reporter_id, 'match', `We think we have your "${lost.item_name}". Find ${refCode(found)} in Browse found items and file a claim.`, { report_id: found.report_id });
-    }
-  }),
-
-  disposalQueue: () => guarded('viewDisposal', () => DB.custody_record
-    .filter((c) => ['retained', 'pending_disposal'].includes(c.disposal_status))
-    .map((c) => ({
-      ...c,
-      item: reportView(find('item_report', c.report_id)),
-      daysLeft: daysUntil(c.retention_deadline),
-      approverOne: c.approved_by_one ? fullName(c.approved_by_one) : null,
-      approvedByMe: c.approved_by_one === Session.user?.user_id,
-    }))
-    .sort((a, b) => a.daysLeft - b.daysLeft)),
-
-  /** sp_dual_approval_disposal: two different custodians must sign off. */
-  approveDisposal: (custodyId) => transaction((actor) => {
-    requireCan(actor, 'approveDisposal');
-    const c = find('custody_record', custodyId);
-    if (!c || !['retained', 'pending_disposal'].includes(c.disposal_status)) throw new Error('This item is no longer in storage.');
-    if (daysUntil(c.retention_deadline) >= 0) throw new Error(`The retention period ends on ${fmtDate(c.retention_deadline)}.`);
-    const report = find('item_report', c.report_id);
-    if (['claim_pending', 'awaiting_release'].includes(report.item_status)) throw new Error('This item has an open claim. Resolve it first.');
-
-    if (!c.approved_by_one) {
-      update('custody_record', c.custody_id, { approved_by_one: actor, disposal_status: 'pending_disposal' });
-      return 'first';
-    }
-    if (c.approved_by_one === actor) throw new Error('A different custodian must give the second approval.');
-    update('custody_record', c.custody_id, { approved_by_two: actor, disposal_status: 'disposed', date_disposed: nowIso() });
-    update('item_report', report.report_id, { item_status: 'disposed', is_archived: true });
-    return 'final';
-  }),
-
-  hotspots: () => guarded('officeWork', () => {
-    const byLocation = DB.campus_location.map((l) => ({
-      label: l.building_name,
-      lost: DB.item_report.filter((r) => r.location_id === l.location_id && r.report_type === 'lost').length,
-      found: DB.item_report.filter((r) => r.location_id === l.location_id && r.report_type === 'found').length,
-    })).sort((a, b) => (b.lost + b.found) - (a.lost + a.found));
-    const byCategory = DB.item_category.map((c) => ({
-      label: c.category_name,
-      count: DB.item_report.filter((r) => r.category_id === c.category_id).length,
-    })).filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
-    const closed = DB.item_report.filter((r) => r.report_type === 'found' && r.item_status === 'returned').length;
-    const totalFound = DB.item_report.filter((r) => r.report_type === 'found').length;
-    return { byLocation, byCategory, closed, totalFound };
-  }),
-
-  auditLog: (entity = '') => guarded('auditLog', () => {
-    return DB.audit_log
-      .filter((a) => !entity || a.entity_name === entity)
-      .sort((a, b) => b.audit_id - a.audit_id)
-      .map((a) => ({ ...a, actor: a.user_id ? fullName(a.user_id) : 'System' }));
-  }),
-
-  syncLog: () => guarded('auditLog', () => [...DB.offline_sync_log].reverse()),
+  signIn: (email, password) => post('signIn', { email, password }),
+  me: () => post('me'),
+  signOut: () => post('signOut'),
+  lookups: () => post('lookups'),
+  catalog: (filters = {}) => post('catalog', filters),
+  item: (id) => post('item', { id }),
+  itemForReceive: (reportId) => post('itemForReceive', { reportId }),
+  claimForRelease: (claimId) => post('claimForRelease', { claimId }),
+  fileReport: (payload) => post('fileReport', payload),
+  syncBuffered: (item) => post('syncBuffered', { payload: item.payload, device_id: item.device_id, queued_at: item.queued_at }),
+  myActivity: (userId) => post('myActivity', { userId }),
+  myMatches: () => post('myMatches'),
+  myActiveClaim: (reportId) => post('myActiveClaim', { reportId }),
+  fileClaim: (reportId, { answers, statement, proofs }) => post('fileClaim', { reportId, answers, statement, proofs }),
+  notifications: (userId) => post('notifications', { userId }),
+  unreadCount: (userId) => post('unreadCount', { userId }),
+  markRead: (ids) => post('markRead', { ids }),
+  markAllRead: () => post('markAllRead'),
+  consoleCounts: () => post('consoleCounts'),
+  turnoverQueue: () => post('turnoverQueue'),
+  registry: () => post('registry'),
+  receiveItem: (reportId) => post('receiveItem', { reportId }),
+  pendingClaims: () => post('pendingClaims'),
+  reviewClaim: (claimId, decision, remarks) => post('reviewClaim', { claimId, decision, remarks }),
+  releaseQueue: () => post('releaseQueue'),
+  releaseItem: (claimId, form) => post('releaseItem', { claimId, form }),
+  matches: () => post('matches'),
+  setMatch: (matchId, status) => post('setMatch', { matchId, status }),
+  disposalQueue: () => post('disposalQueue'),
+  approveDisposal: (custodyId) => post('approveDisposal', { custodyId }),
+  hotspots: () => post('hotspots'),
+  auditLog: (entity = '') => post('auditLog', { entity }),
+  syncLog: () => post('syncLog'),
+  checkPermissions: () => post('checkPermissions'),
+  resetDemo: () => post('resetDemo'),
 };
-
 /* ---------- 5. Offline intake buffer (IndexedDB) ---------- */
 const IntakeBuffer = {
   db: null,
@@ -929,7 +347,7 @@ async function syncBuffer({ quiet = false } = {}) {
   if (syncing || isOffline() || !Session.user) return;
   syncing = true;
   try {
-    const queued = (await IntakeBuffer.all()).filter((i) => i.user_id === Session.user.user_id);
+    const queued = (await IntakeBuffer.all()).filter((i) => i.email === Session.user.institutional_email);
     let sent = 0;
     for (const item of queued) {
       try {
@@ -937,6 +355,7 @@ async function syncBuffer({ quiet = false } = {}) {
         await IntakeBuffer.remove(item.uuid);
         sent += 1;
       } catch (err) {
+        if (err.sessionEnded) break;
         toast(`"${item.payload.item_name}" couldn't be submitted: ${err.message}`, 'error');
       }
     }
@@ -961,19 +380,6 @@ function updateConnectionUi() {
 }
 
 /* ---------- 6. Session, navigation and routing ---------- */
-const Session = {
-  user: null,
-  get role() { return this.user ? find('role', this.user.role_id).role_name : null; },
-  get isConsole() { return can('officeWork'); },
-  save() { try { sessionStorage.setItem('ifind-user', String(this.user?.user_id ?? '')); } catch { /* ignore */ } },
-  restore() {
-    try {
-      const id = Number(sessionStorage.getItem('ifind-user'));
-      this.user = id ? find('user', id) || null : null;
-    } catch { this.user = null; }
-  },
-};
-
 const ROUTES = {
   home:     { title: 'Home', icon: 'home', group: 'main', render: viewHome },
   catalog:  { title: 'Browse found items', label: 'Browse found items', tabLabel: 'Browse', icon: 'search', group: 'main', render: viewCatalog },
@@ -989,7 +395,7 @@ const ROUTES = {
   audit:    { title: 'Activity log', icon: 'shield', group: 'console', need: 'auditLog', render: viewAudit },
 };
 
-const OFFICE_TABS = { [ROLE.GUARD]: ['home', 'report', 'registry', 'release'], default: ['home', 'registry', 'claims', 'release'] };
+const OFFICE_TABS = { 'Security Guard': ['home', 'report', 'registry', 'release'], default: ['home', 'registry', 'claims', 'release'] };
 const canSee = (route) => !route.need || can(route.need);
 // Office accounts can't report lost items, so the report page reads as "Log a found item" for them
 const officeView = (r) => !can('reportLost') && r.officeTitle;
@@ -1004,8 +410,13 @@ function parseHash() {
 }
 
 async function renderNav() {
-  const counts = Session.isConsole ? await api.consoleCounts() : {};
-  counts.unread = api.unreadCount(Session.user.user_id);
+  const token = renderToken;
+  let counts;
+  try {
+    const [office, unread] = await Promise.all([Session.isConsole ? api.consoleCounts() : {}, api.unreadCount(Session.user.user_id)]);
+    counts = { ...office, unread };
+  } catch { return; } // the page itself reports load errors; the nav keeps its last badges
+  if (token !== renderToken || !Session.user) return; // a newer render or a sign-out won
   const current = parseHash().name;
   const badge = (r) => {
     const n = r.count ? counts[r.count] : 0;
@@ -1065,34 +476,31 @@ async function render() {
     route.mount?.(view, params);
     mounts[name]?.(view, params);
   } catch (err) {
+    if (err.sessionEnded) return;
     view.innerHTML = emptyState('This page could not load', err.message, '<a class="btn btn--secondary" href="#/home">Go home</a>');
   }
   renderNav();
 }
 
-/** Re-read from the "database" after a commit (Client View Refresh). */
+/** Re-read from the server after a commit (Client View Refresh). */
 const refresh = () => render();
 
-/** Sign-in cards: numbered and tipped when DEMO_GUIDE exists, else the plain list. */
-function demoCards(currentId) {
-  const users = typeof DEMO_GUIDE !== 'undefined'
-    ? DEMO_GUIDE.map(([email, tip]) => [DB.user.find((u) => u.institutional_email === email), tip])
-    : DB.user.slice(0, 6).map((u) => [u, '']);
-  return users.map(([u, tip], i) => `
-    <button type="button" class="demo-account" data-action="demo-login" data-email="${esc(u.institutional_email)}"${u.user_id === currentId ? ' aria-current="true"' : ''}>
-      ${tip ? `<span class="demo-account__step" aria-hidden="true">${i + 1}</span>` : ''}
-      <span class="demo-account__text"><b>${esc(u.first_name)} ${esc(u.last_name)}</b>${tip ? `<small>${esc(tip)}</small>` : ''}</span>
-      <span class="badge">${esc(find('role', u.role_id).role_name)}</span>
-    </button>`).join('');
-}
-
-function showLogin() {
+/** Shows the sign-in page. A message (a refused sign-in, an ended session) goes in the live region. */
+function showLogin(message = '') {
   $('#app').hidden = true;
   $('#login-screen').hidden = false;
   document.title = 'Sign in | iFind QCU';
-  const demoList = $('#demo-accounts');
-  if (!demoList) return; // draft build has no demo accounts
-  demoList.innerHTML = demoCards();
+  $('#login-message').textContent = message;
+}
+
+/** Any action answered 401: the session is gone, so drop the old user's UI. Safe to call twice. */
+function sessionEnded() {
+  if (!Session.user) return;
+  Session.clear();
+  renderToken++; // stale renders drop their results
+  modalLocked = false; // a locked modal would otherwise stay open over the sign-in page
+  closeModal();
+  showLogin('Your session ended. Sign in again.');
 }
 
 function showApp() {
@@ -1100,34 +508,38 @@ function showApp() {
   $('#app').hidden = false;
   const u = Session.user;
   $('#user-chip').innerHTML = `<b>${esc(u.first_name)} ${esc(u.last_name)}</b><span>${esc(Session.role)}</span>`;
-  const sw = $('#demo-switch');
-  if (sw) sw.innerHTML = typeof DEMO_GUIDE !== 'undefined'
-    ? '<button type="button" class="btn btn--ghost-light btn--block" data-action="switch-account">Switch demo account</button>' : '';
+  $('.dev-tools').hidden = !Session.testing;
+  $('[data-action="reset-demo"]').hidden = Session.role !== 'Administrator';
   updateConnectionUi();
 }
 
-async function signIn(email, btn) {
-  const emailField = $('#login-form').email;
-  fieldError(emailField, '');
-  await withBusy(btn, async () => {
-    try {
-      Session.user = await api.signIn(email);
-    } catch (err) {
-      // A refused sign-in belongs on the email field, announced and linked to it
-      fieldError(emailField, err.message);
-      emailField.focus();
-      return;
-    }
-    Session.save();
-    if (location.hash === '' || location.hash === '#/home') render(); else go('home');
-    syncBuffer({ quiet: true });
-  });
+async function signIn(form, btn) {
+  const message = $('#login-message');
+  message.textContent = ''; // cleared first, so the same error twice is announced again
+  const password = form.password;
+  if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+  try {
+    Session.set(await api.signIn(form.email.value.trim(), password.value));
+  } catch (err) {
+    message.textContent = err.message;
+    password.focus();
+    password.select();
+    return;
+  } finally {
+    if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
+  }
+  password.value = '';
+  if (location.hash === '' || location.hash === '#/home') render(); else go('home');
+  syncBuffer({ quiet: true });
 }
 
-function signOut() {
-  Session.user = null;
-  Session.save();
+async function signOut() {
+  await api.signOut().catch(() => {});
+  Session.clear();
+  renderToken++;
+  closeModal();
   location.hash = '';
+  $('#login-form').password.value = '';
   showLogin();
 }
 
@@ -1514,7 +926,7 @@ async function viewHome() {
 
   if (counts) {
     return `
-      ${pendingPanel(queued.filter((q) => q.user_id === user.user_id))}
+      ${pendingPanel(queued.filter((q) => q.email === user.institutional_email))}
       <section>
         <div class="section-head">
           <h2 class="greeting">Hi, ${esc(user.first_name)}</h2>
@@ -1801,7 +1213,7 @@ mounts.report = (root) => {
     const btn = $('#report-submit', form);
     if (isOffline()) {
       await withBusy(btn, async () => {
-        await IntakeBuffer.put({ uuid: uuid(), user_id: Session.user.user_id, device_id: deviceId(), queued_at: nowIso(), payload });
+        await IntakeBuffer.put({ uuid: uuid(), email: Session.user.institutional_email, device_id: deviceId(), queued_at: nowIso(), payload });
         toast("Saved. It'll send when you're back online.", 'warn');
         go(can('myItems') ? 'mine' : 'home');
       });
@@ -1845,7 +1257,7 @@ function claimTimeline(c) {
 
 async function viewMine(params) {
   const [data, queued] = await Promise.all([api.myActivity(Session.user.user_id), IntakeBuffer.all()]);
-  const mineQueued = queued.filter((q) => q.user_id === Session.user.user_id);
+  const mineQueued = queued.filter((q) => q.email === Session.user.institutional_email);
   const tab = params.tab === 'claims' ? 'claims' : 'reports';
 
   const reports = data.reports.length
@@ -1922,7 +1334,7 @@ async function viewRegistry(params) {
       <tbody>${rows.map((c) => `<tr>
         <td><a href="#" data-action="open-item" data-id="${c.report_id}">${esc(c.item.item_name)}</a></td>
         <td>${fmtDate(c.date_deposited)}<br><span class="muted">by ${esc(c.receiver)}</span></td>
-        <td>${fmtDate(c.retention_deadline)}${params.tab !== 'all' && daysUntil(c.retention_deadline) < 0 ? ' <span class="badge badge--amber">Overdue</span>' : ''}</td>
+        <td>${fmtDate(c.retention_deadline)}${params.tab !== 'all' && c.daysLeft < 0 ? ' <span class="badge badge--amber">Overdue</span>' : ''}</td>
         <td>${statusBadge(c.disposal_status, DISPOSAL_STATUS)}</td>
       </tr>`).join('')}</tbody></table></div>`
       : emptyState('Storage is empty')}
@@ -2098,7 +1510,7 @@ async function viewHotspots() {
 /* Admin: activity log */
 async function viewAudit(params) {
   const [rows, syncRows] = await Promise.all([api.auditLog(params.entity || ''), api.syncLog()]);
-  const entities = Object.keys(DB).filter((k) => k !== 'audit_log');
+  const entities = ['item_report', 'claim', 'custody_record', 'retrieval_log'];
   const label = (s) => s.replace(/_/g, ' ');
   return `
     <section>
@@ -2123,7 +1535,7 @@ async function viewAudit(params) {
       <summary>Sent from offline devices (${syncRows.length})</summary>
       <div class="table-wrap" style="margin-top:12px"><table>
         <thead><tr><th>User</th><th>Saved</th><th>Sent</th><th>Status</th></tr></thead>
-        <tbody>${syncRows.map((s) => `<tr><td>${esc(fullName(s.user_id))}</td>
+        <tbody>${syncRows.map((s) => `<tr><td>${esc(s.actor)}</td>
           <td>${fmtDateTime(s.queued_at)}</td><td>${fmtDateTime(s.synced_at)}</td><td>${statusBadge(s.sync_status, { synced: 'Sent', failed: 'Failed' })}</td></tr>`).join('')}</tbody></table></div>
     </details>` : ''}`;
 }
@@ -2287,16 +1699,20 @@ const modalHead = (title, sub = '') => `
   </div>`;
 
 async function openItem(id) {
-  let item;
-  try { item = await api.item(id); } catch (err) { toast(err.message, 'error'); return; }
+  let item, myClaim, matches;
+  try {
+    [item, myClaim, matches] = await Promise.all([api.item(id), api.myActiveClaim(id), api.myMatches()]);
+  } catch (err) {
+    if (!err.sessionEnded) toast(err.message, 'error');
+    return;
+  }
+  if (!Session.user) return; // signed out while it loaded
 
   const me = Session.user.user_id;
   const isFinder = item.reporter_id === me;
-  const myClaim = activeClaimOn(item.report_id, me);
   const myPending = myClaim?.claim_status === 'pending';
   const claimable = item.report_type === 'found' && ['in_custody', 'claim_pending'].includes(item.item_status) && !isFinder && can('claim');
   // Matches in both directions: this found item may be one of mine, or this lost report of mine may have been found
-  const matches = userMatches(me);
   const mayBeMine = item.report_type === 'found' && !myClaim ? matches.find((x) => x.found.report_id === item.report_id) : null;
   const foundForMine = item.report_type === 'lost' && isFinder ? matches.filter((x) => x.lost.report_id === item.report_id) : [];
   const where = STATUS_WHERE[item.item_status];
@@ -2334,8 +1750,8 @@ async function openItem(id) {
     <div class="modal__foot">${action}</div>`);
 }
 
-function startClaim(id) {
-  const item = reportView(find('item_report', id));
+async function startClaim(id) {
+  const item = await api.item(id);
   openModal(`
     ${modalHead(`Claim: ${item.item_name}`, 'Answer these to show it\'s yours.')}
     <form id="claim-form" class="stack" novalidate>
@@ -2381,8 +1797,8 @@ function startClaim(id) {
   });
 }
 
-function openReceive(id) {
-  const item = reportView(find('item_report', id));
+async function openReceive(id) {
+  const item = await api.itemForReceive(id);
   openModal(`
     ${modalHead(`Receive: ${item.item_name}`, `From ${esc(item.reporter)}`)}
     <form id="receive-form" class="stack" novalidate>
@@ -2448,10 +1864,8 @@ function signaturePad(canvas) {
   };
 }
 
-function openRelease(claimId) {
-  const claim = find('claim', claimId);
-  const claimant = find('user', claim.claimant_id);
-  const item = reportView(find('item_report', claim.report_id));
+async function openRelease(claimId) {
+  const { claim, claimant, item } = await api.claimForRelease(claimId);
   openModal(`
     ${modalHead(`Release: ${item.item_name}`, esc(item.custody?.storage_location ?? '—'))}
     <form id="release-form" class="stack" novalidate>
@@ -2541,19 +1955,14 @@ function bindTheme() {
 
 const ACTIONS = {
   'toggle-theme': () => setTheme(currentTheme() === 'light' ? 'dark' : 'light'),
-  'demo-login': (el) => { if (modal().open) closeModal(); return signIn(el.dataset.email, el); },
-  'switch-account': () => {
-    closeMenu();
-    openModal(`<h2>Switch demo account</h2><div class="demo-accounts__list">${demoCards(Session.user.user_id)}</div>`);
-  },
   'sign-out': signOut,
   'check-permissions': (el) => withBusy(el, async () => {
     closeMenu();
-    // The check signs in as each demo account, so keep the page inert and the modal open until it's done
+    // The server runs the check against every demo account, so keep the modal open until it's done
     openModal('<h2>Checking permissions…</h2>');
     modalLocked = true;
     let result;
-    try { result = await runPermissionCheck(); } finally { modalLocked = false; }
+    try { result = await api.checkPermissions(); } finally { modalLocked = false; }
     const { passed, failed } = result;
     openModal(`<h2>${passed} passed</h2>${failed.length
       ? `<ul>${failed.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`
@@ -2567,7 +1976,7 @@ const ACTIONS = {
   // Routing lives in the URL hash, so the skip link moves focus instead of following its href
   'skip-to-content': () => { const view = $('#view'); view.focus(); view.scrollIntoView({ block: 'start' }); },
   'open-item': (el) => openItem(Number(el.dataset.id)),
-  'start-claim': (el) => startClaim(Number(el.dataset.id)),
+  'start-claim': (el) => withBusy(el, () => startClaim(Number(el.dataset.id))),
   'add-question': () => {
     const list = $('#question-list');
     if ($$('.question-row', list).length >= 3) { toast('You can add up to 3 questions.', 'warn'); return; }
@@ -2579,9 +1988,18 @@ const ACTIONS = {
     else $$('input', rows[0]).forEach((i) => { i.value = ''; });
   },
   'sync-now': (el) => withBusy(el, () => syncBuffer()),
+  'reset-demo': () => openModal(`<h2>Reset demo data?</h2><p>This erases every change and restores the demo accounts and items.</p>
+    <div class="modal__actions"><button type="button" class="btn btn--secondary" data-action="close-modal">Cancel</button>
+    <button type="button" class="btn btn--danger" data-action="confirm-reset">Reset demo data</button></div>`),
+  'confirm-reset': (el) => {
+    modalLocked = true;
+    return withBusy(el, async () => {
+      try { await api.resetDemo(); } catch (err) { modalLocked = false; throw err; }
+      location.reload(); // the server ended the session, so this lands on the sign-in page
+    });
+  },
   'read-all': (el) => withBusy(el, async () => {
-    const ids = DB.notification.filter((n) => n.user_id === Session.user.user_id && !n.is_read).map((n) => n.notification_id);
-    await api.markRead(ids);
+    await api.markAllRead();
     refresh();
   }),
   'open-notif': async (el) => {
@@ -2593,11 +2011,16 @@ const ACTIONS = {
     }
     if (el.dataset.report) openItem(Number(el.dataset.report));
     else if (el.dataset.claim) {
-      if (can('reviewClaims') && find('claim', el.dataset.claim)?.claim_status === 'pending') go('claims');
-      else go(can('myItems') ? 'mine?tab=claims' : 'release');
+      try {
+        const reviewing = can('reviewClaims') && (await api.pendingClaims()).some((c) => c.claim_id === Number(el.dataset.claim));
+        if (reviewing) go('claims');
+        else go(can('myItems') ? 'mine?tab=claims' : 'release');
+      } catch (err) {
+        if (!err.sessionEnded) toast(err.message, 'error');
+      }
     }
   },
-  receive: (el) => openReceive(Number(el.dataset.id)),
+  receive: (el) => withBusy(el, () => openReceive(Number(el.dataset.id))),
   review: (el) => withBusy(el, async () => {
     const id = Number(el.dataset.id);
     const note = $(`#remarks-${id}`);
@@ -2613,7 +2036,7 @@ const ACTIONS = {
     toast(el.dataset.decision === 'approved' ? 'Approved.' : 'Rejected.', 'success');
     refresh();
   }),
-  release: (el) => openRelease(Number(el.dataset.id)),
+  release: (el) => withBusy(el, () => openRelease(Number(el.dataset.id))),
   match: (el) => withBusy(el, async () => {
     await api.setMatch(Number(el.dataset.id), el.dataset.status);
     toast(el.dataset.status === 'confirmed' ? 'Owner notified.' : 'Removed.', 'success');
@@ -2676,16 +2099,15 @@ function bindGlobalEvents() {
 
   const loginForm = $('#login-form');
   const loginCheck = wireValidation(loginForm, {
-    email: (val) => (!val ? 'Enter your QCU email address.'
-      : /^[^\s@]+@qcu\.edu\.ph$/i.test(val) ? '' : 'Use your @qcu.edu.ph email address, for example yourname@qcu.edu.ph.'),
+    email: (val) => (val ? '' : 'Enter your email.'),
+    password: (val) => (val ? '' : 'Enter your password.'),
   }, { summary: false, markers: false });
   loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!loginCheck.validateAll()) return;
-    signIn(e.target.email.value, e.submitter);
+    signIn(e.target, e.submitter);
   });
 
-  if (typeof runPermissionCheck === 'undefined') $('[data-action="check-permissions"]')?.setAttribute('hidden', '');
   $('#simulate-offline')?.addEventListener('change', (e) => {
     Net.simulatedOffline = e.target.checked;
     updateConnectionUi();
@@ -2698,12 +2120,16 @@ function bindGlobalEvents() {
   window.addEventListener('hashchange', render);
 }
 
-function boot() {
-  loadData();
-  Session.restore();
+async function boot() {
   bindGlobalEvents();
   IntakeBuffer.open();
-  render();
+  try {
+    Session.set(await api.me());
+  } catch (err) {
+    showLogin(err.message); // e.g. "Start MySQL in XAMPP"
+    return;
+  }
+  if (Session.user) { render(); syncBuffer({ quiet: true }); } else showLogin();
 }
 
 document.addEventListener('DOMContentLoaded', boot);

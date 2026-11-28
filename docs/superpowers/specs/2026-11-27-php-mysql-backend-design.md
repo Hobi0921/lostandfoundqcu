@@ -13,16 +13,16 @@ Status: approved by the team (2026-11-27), with the changes in "Team changes at 
   - They live in `config.php`, which is gitignored, as `DEMO_PASSWORDS` (email to password).
   - `seed.php` hashes them with `password_hash()` when it seeds.
   - `config.example.php` shows the format with placeholders.
-- **The team's demo accounts:**
+- **The team's demo accounts.** Passwords live only in `config.php`. The first set was written into this file by mistake and has been changed, so those old values don't work.
 
-  | Name | Email | Role | Password |
-  |---|---|---|---|
-  | Ryan Laxamana | `laxamana.25-9001@qcu.edu.ph` | Student | `ryan.Tumbler7` |
-  | Loa Candaza | `candaza.25-9002@qcu.edu.ph` | Student | `loa.Keychain4` |
-  | Kasther Troi Segarra | `k.segarra@qcu.edu.ph` | Custodian | `kasther.Shelf82` |
-  | Christien Jimenez | `c.jimenez@qcu.edu.ph` | Custodian | `christien.Bin56` |
-  | Jellica Fontanilla | `j.fontanilla@qcu.edu.ph` | Security Guard | `jellica.Gate31` |
-  | Reese Labuni | `r.labuni@qcu.edu.ph` | Administrator | `reese.Admin94` |
+  | Name | Email | Role |
+  |---|---|---|
+  | Ryan Laxamana | `laxamana.25-9001@qcu.edu.ph` | Student |
+  | Loa Candaza | `candaza.25-9002@qcu.edu.ph` | Student |
+  | Kasther Troi Segarra | `k.segarra@qcu.edu.ph` | Custodian |
+  | Christien Jimenez | `c.jimenez@qcu.edu.ph` | Custodian |
+  | Jellica Fontanilla | `j.fontanilla@qcu.edu.ph` | Security Guard |
+  | Reese Labuni | `r.labuni@qcu.edu.ph` | Administrator |
 
 - **Password sign-in (my calls):**
   - A `signIn(email, password)` action checks the password with `password_verify()`.

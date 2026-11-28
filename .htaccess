@@ -1,0 +1,4 @@
+<FilesMatch "(?i)^(config.*|router\.php[. ]*)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 "(?i)(/\.|[~:])"

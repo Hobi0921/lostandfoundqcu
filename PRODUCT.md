@@ -33,7 +33,7 @@ A campus-specific workflow, not a generic bulletin board of lost and found posts
 - **Tracked custody:** each item is assigned a storage location and carries a retention deadline set by its category.
 - **Two-person disposal:** disposing of an item requires two *different* custodians to approve it.
 - **Offline intake:** reports are saved while offline and sent automatically when the connection returns.
-- **Campus-only accounts:** sign-in is restricted to the university's `@qcu.edu.ph` Microsoft accounts.
+- **Campus-only accounts:** sign-in is restricted to the university's `@qcu.edu.ph` accounts.
 
 ## Operating Context
 
@@ -46,15 +46,9 @@ A campus-specific workflow, not a generic bulletin board of lost and found posts
 ## Capabilities and Constraints
 
 - **Capstone status:** iFind QCU is a capstone/thesis project. It is not yet commissioned or deployed by the university.
-- **Current build:** a front-end prototype in plain HTML, CSS and JavaScript with no framework or build step. The data layer is a mock database that mirrors the ERD and stands in for a planned MySQL backend with stored procedures.
-  - Each `api.*` method is meant to be replaced with a call to the real endpoint.
-  - The views should not need to change when that happens.
-- **Testing build:**
-  - `js/demo-data.js` seeds sample accounts, items and claims.
-  - "Testing tools" can simulate going offline, check role permissions and switch demo account without a reload.
-  - Data resets when the page reloads.
-  - The draft build leaves the demo data out.
-- **Authentication:** Microsoft Entra ID sign-in is simulated in this build. Roles come from the USER table, with a drafting-only `startingRoles` override in `CONFIG`.
+- **Current build:** plain HTML, CSS and JavaScript front end (no framework or build step) on a PHP 8.2 JSON API (`api/index.php`) over MySQL (XAMPP's MariaDB 10.4) through PDO prepared statements. The business rules and role permissions live in PHP. Database triggers write the audit log and enforce disposal: two different custodians must approve, and only after the retention deadline.
+- **Authentication:** password sign-in with `@qcu.edu.ph` demo accounts and a server session. Roles come from the USER table. Sign-up is still to come.
+- **Demo data:** seeded into the database by `npm run db:reset`. With `testing` on in `config.php`, "Testing tools" offers "Pretend I'm offline", "Check permissions" and "Reset demo data" (administrators).
 - **Interface language:** English only, written in plain English.
 - **Terminology** (use these exact words in the interface):
   - Item statuses: "Still looking", "Awaiting turnover", "In custody", "Claim in review", "Ready for pickup", "Returned", "Disposed".
@@ -72,7 +66,7 @@ A campus-specific workflow, not a generic bulletin board of lost and found posts
 
 ## Evidence on Hand
 
-- **Sample data only:** six demo accounts (two students, two custodians, one guard, one administrator) and sample items, claims and verification questions in `js/demo-data.js`.
+- **Sample data only:** six demo accounts (two students, two custodians, one guard, one administrator) and sample items, claims and verification questions in the database seed.
 - **Nothing gathered yet:** there are no real users, usage numbers, testimonials, survey results or usability-test findings. Do not invent any. Usability evaluation for the capstone has not happened yet.
 
 ## Product Principles
