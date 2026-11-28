@@ -11,7 +11,7 @@ Needs XAMPP installed at `C:\xampp` (PHP 8.2) and Node.js (npm only runs the scr
 4. `npm run db:reset`
 5. `npm start`, then open http://localhost:8000.
 
-`config.php` is not in git. If it is missing, the API says so.
+`config.php` is not in git. If it is missing, every page shows a generic error and the PHP error log says `config.php is missing`.
 
 ## Commands
 - `npm run db:reset` rebuilds the `ifind_qcu` database with the demo data. It does not delete photos already in `uploads/`.
@@ -36,7 +36,7 @@ Disposal needs two different custodians: sign in as Kasther Troi Segarra, approv
 While `'testing' => true` in `config.php`, the sidebar shows "Testing tools":
 - "Pretend I'm offline".
 - "Check permissions" tries every blocked action as the wrong role and lists what passed or failed.
-- "Reset demo data" (administrators only) restores the demo data and signs everyone out.
+- "Reset demo data" (administrators only) restores the demo data and signs you out. Other people stay signed in.
 
 ## Defense
 1. `npm run db:reset`

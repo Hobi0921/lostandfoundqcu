@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') exit; // rebuilds the test DB; never over the web
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/../api/index.php';
 require_once __DIR__ . '/../router.php';

@@ -10,7 +10,7 @@ function router_blocks(string $path): bool {
         if ($s !== '') $segs[] = $s;
     }
     if (!$segs) return false;
-    if (in_array($segs[0], ['database', 'uploads', 'tests', 'config.php', 'config.example.php', 'router.php'], true)) return true;
+    if (str_starts_with($segs[0], 'config') || in_array($segs[0], ['database', 'uploads', 'tests', 'router.php'], true)) return true; // config* also catches backups like config.php.bak
     return $segs[0] === 'api' && ($segs[1] ?? '') === 'lib';
 }
 

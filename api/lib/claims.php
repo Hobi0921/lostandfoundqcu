@@ -2,6 +2,13 @@
 require_once __DIR__ . '/items.php';
 
 function answer_key(mixed $v): string { return preg_replace('/[^a-z0-9]/', '', mb_strtolower(str_in($v))); } // "K.M." matches "KM"
+// Contains-matches must be close in length, or padding/fragments would pass ("san" for "Mark Santos").
+function answer_matches(string $given, string $expected): bool {
+    $g = answer_key($given); $e = answer_key($expected);
+    if ($e === '') return false; // non-ASCII-only answer normalises to nothing; leave it to the reviewer
+    if ($g === $e) return true;
+    return strlen($g) >= 3 && ((str_contains($g, $e) && strlen($g) <= strlen($e) + 8) || (str_contains($e, $g) && 2 * strlen($g) >= strlen($e)));
+}
 
 function action_fileClaim(PDO $db, ?array $actor, array $in): array {
     require_can($actor, 'claim');
@@ -33,11 +40,9 @@ function action_fileClaim(PDO $db, ?array $actor, array $in): array {
                 ->execute([$report['report_id'], $actor['user_id'], mb_substr($statement, 0, 1500)]);
             $claimId = (int)$db->lastInsertId();
             foreach ($questions as $q) {
-                $given = answer_key($answers[$q['question_id']] ?? null);
-                $exp = answer_key($q['expected_answer']);
-                $ok = $given === $exp || (strlen($given) >= 3 && (str_contains($given, $exp) || str_contains($exp, $given)));
+                $given = mb_substr(str_in($answers[$q['question_id']] ?? null), 0, 120); // grade what the reviewer sees
                 $db->prepare('INSERT INTO claim_answer (claim_id, question_id, submitted_answer, is_correct) VALUES (?,?,?,?)')
-                    ->execute([$claimId, $q['question_id'], mb_substr(str_in($answers[$q['question_id']] ?? null), 0, 120), (int)$ok]);
+                    ->execute([$claimId, $q['question_id'], $given, (int)answer_matches($given, str_in($q['expected_answer']))]);
             }
             foreach ($paths as $p) $db->prepare("INSERT INTO claim_proof (claim_id, proof_type, file_path) VALUES (?, 'photo', ?)")->execute([$claimId, $p]);
             if ($report['item_status'] === 'in_custody') $db->prepare("UPDATE item_report SET item_status = 'claim_pending' WHERE report_id = ?")->execute([$report['report_id']]);

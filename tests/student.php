@@ -87,6 +87,16 @@ test('student: syncBuffered logs the sync', function () {
     assert_eq(json_decode(one($db, 'SELECT payload FROM offline_sync_log'), true)['photos'], '0 photo(s)');
 });
 
+test('student: answer_matches rejects padding, fragments and empty keys', function () {
+    assert_eq(answer_matches('K.M.', 'KM'), true);
+    assert_eq(answer_matches('Santos', 'Mark Santos'), true);
+    assert_eq(answer_matches('my initials KM', 'KM'), false);
+    assert_eq(answer_matches('san', 'Mark Santos'), false);
+    assert_eq(answer_matches('202', 'Batch 2025'), false);
+    assert_eq(answer_matches('anything', 'ñ'), false);
+    assert_eq(answer_matches(str_repeat('x', 200) . 'km', 'KM'), false);
+});
+
 test('student: fileClaim', function () {
     $db = fresh_db(); $um = rid($db, 'Black folding umbrella');
     assert_throws(fn() => action_fileClaim($db, actor($db, 3), ['reportId' => $um, 'answers' => [], 'statement' => '']), 403, DENIED);
