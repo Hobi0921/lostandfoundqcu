@@ -23,7 +23,8 @@ function action_consoleCounts(PDO $db, ?array $actor, array $in): array {
         (SELECT COUNT(*) FROM claim WHERE claim_status = 'pending') AS claims,
         (SELECT COUNT(*) FROM claim WHERE claim_status = 'approved') AS releases,
         (SELECT COUNT(*) FROM match_suggestion WHERE match_status = 'suggested') AS matches,
-        (SELECT COUNT(*) FROM custody_record WHERE disposal_status IN ('retained','pending_disposal') AND DATEDIFF(retention_deadline, CURDATE()) < 0) AS disposals")->fetch();
+        (SELECT COUNT(*) FROM custody_record WHERE disposal_status IN ('retained','pending_disposal') AND DATEDIFF(retention_deadline, CURDATE()) < 0) AS disposals,
+        (SELECT COUNT(*) FROM `user` WHERE account_status = 'pending') AS signups")->fetch();
     return array_map('intval', $r);
 }
 

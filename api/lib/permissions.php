@@ -13,6 +13,7 @@ const CAN = [
     'viewDisposal'    => ['Custodian', 'Administrator'],
     'approveDisposal' => ['Custodian'],
     'auditLog'        => ['Administrator'],
+    'reviewSignups'   => ['Administrator'],
 ];
 
 function can(?array $actor, string $action): bool {

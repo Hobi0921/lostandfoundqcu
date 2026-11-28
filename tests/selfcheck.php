@@ -9,13 +9,13 @@ function counts(PDO $db): array {
     return array_map(fn($t) => (int)$db->query("SELECT COUNT(*) FROM `$t`")->fetchColumn(), ['user', 'claim', 'custody_record', 'audit_log', 'notification', 'sign_in_attempt', 'item_report']);
 }
 
-test('selfcheck: all 46 cases pass as Ryan and nothing changes', function () {
+test('selfcheck: all 51 cases pass as Ryan and nothing changes', function () {
     with_config(['testing' => true], function () {
         $db = fresh_db(); $ryan = actor($db, 1);
-        assert_eq(count(permission_cases($db)), 46);
+        assert_eq(count(permission_cases($db)), 51);
         $_SESSION = ['user_id' => 1, 'email' => $ryan['institutional_email']]; $sess = $_SESSION;
         $before = counts($db);
-        assert_eq(action_checkPermissions($db, $ryan, []), ['passed' => 46, 'failed' => []]);
+        assert_eq(action_checkPermissions($db, $ryan, []), ['passed' => 51, 'failed' => []]);
         assert_eq(counts($db), $before);
         assert_eq($_SESSION, $sess);
         assert_eq($db->inTransaction(), false);

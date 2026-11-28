@@ -5,7 +5,7 @@ const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 /** Saves a base64 data: URL under uploads/<kind>/ and returns the relative path. The extension comes from the sniffed type, never the client. */
 function save_upload(string $dataUrl, string $kind, array $allowedMimes): string {
     $bad = fn() => new ApiError(400, UPLOAD_ERROR);
-    if (!in_array($kind, ['items', 'proofs', 'signatures'], true)) throw new RuntimeException("Bad upload kind $kind");
+    if (!in_array($kind, ['items', 'proofs', 'signatures', 'ids'], true)) throw new RuntimeException("Bad upload kind $kind");
     if (!str_starts_with($dataUrl, 'data:')) throw $bad();
     $comma = strpos($dataUrl, ',');
     if ($comma === false || !str_ends_with(substr($dataUrl, 0, $comma), ';base64')) throw $bad();

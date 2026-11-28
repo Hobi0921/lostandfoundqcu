@@ -59,6 +59,44 @@ function client_ip(array $server): string {
     return in_array($ip, ['127.0.0.1', '::1'], true) ? ($server['HTTP_CF_CONNECTING_IP'] ?? $ip) : $ip;
 }
 
+/** Public sign-up: always a Student, always pending until an administrator approves it (the email is not verified, the ID photo is the check). */
+function action_signUp(PDO $db, ?array $actor, array $in): null {
+    $email = strtolower(str_in($in['email'] ?? null));
+    $first = str_in($in['firstName'] ?? null); $last = str_in($in['lastName'] ?? null);
+    $sid = str_in($in['schoolId'] ?? null); $dept = str_in($in['department'] ?? null);
+    $password = is_string($in['password'] ?? null) ? $in['password'] : '';
+    $photo = is_array($in['photo'] ?? null) && is_string($in['photo']['dataUrl'] ?? null) ? $in['photo']['dataUrl'] : '';
+    if (!preg_match('/^[a-z0-9._-]{1,64}@qcu\.edu\.ph$/', $email)) throw new ApiError(400, 'Use your @qcu.edu.ph email.');
+    if ($first === '' || $last === '' || mb_strlen($first) > 100 || mb_strlen($last) > 100) throw new ApiError(400, 'Enter your first and last name.');
+    if (!preg_match('/^\d{2}-\d{4,6}$/', $sid)) throw new ApiError(400, 'Enter your school ID number, like 25-9001.');
+    if (mb_strlen($dept) > 150) throw new ApiError(400, 'Keep the department under 150 characters.');
+    if (strlen($password) < 8 || strlen($password) > 72) throw new ApiError(400, 'Use a password of 8 to 72 characters.'); // bcrypt ignores bytes past 72
+    if ($photo === '') throw new ApiError(400, 'Add a photo of your school ID.');
+
+    // Counts every try, so an anonymous visitor can't fill the disk with uploads.
+    $key = 'signup|' . client_ip($_SERVER);
+    $st = $db->prepare('SELECT COUNT(*) FROM sign_in_attempt WHERE email = ? AND attempted_at > NOW() - INTERVAL 1 HOUR');
+    $st->execute([$key]);
+    if ((int)$st->fetchColumn() >= 5) throw new ApiError(429, 'Too many sign-up tries. Wait an hour and try again.');
+    $db->prepare('INSERT INTO sign_in_attempt (email) VALUES (?)')->execute([$key]);
+
+    $taken = new ApiError(400, 'That email already has an account.');
+    $st = $db->prepare('SELECT 1 FROM `user` WHERE institutional_email = ?');
+    $st->execute([$email]);
+    if ($st->fetchColumn()) throw $taken;
+
+    $path = save_upload($photo, 'ids', IMAGE_MIMES);
+    try {
+        $db->prepare("INSERT INTO `user` (role_id, institutional_email, password_hash, school_id_no, last_name, first_name, department, school_id_photo, account_status)
+            VALUES ((SELECT role_id FROM role WHERE role_name = 'Student'), ?, ?, ?, ?, ?, ?, ?, 'pending')")
+            ->execute([$email, password_hash($password, PASSWORD_DEFAULT), $sid, $last, $first, $dept !== '' ? $dept : null, $path]);
+    } catch (PDOException $e) {
+        delete_uploads([$path]);
+        throw $e->getCode() === '23000' ? $taken : $e; // two sign-ups for one email at once
+    }
+    return null;
+}
+
 function action_signIn(PDO $db, ?array $actor, array $in): array {
     $email = is_string($in['email'] ?? null) ? strtolower(trim($in['email'])) : '';
     $password = is_string($in['password'] ?? null) ? $in['password'] : '';
@@ -78,6 +116,7 @@ function action_signIn(PDO $db, ?array $actor, array $in): array {
         $db->prepare('INSERT INTO sign_in_attempt (email) VALUES (?)')->execute([$key]);
         throw new ApiError(400, 'Wrong email or password.');
     }
+    if ($row['account_status'] === 'pending') throw new ApiError(403, 'Your account is waiting for approval from the MIS Office.');
     if ($row['account_status'] !== 'active') throw new ApiError(403, 'This account is suspended. Contact the MIS Office.');
 
     $db->prepare('DELETE FROM sign_in_attempt WHERE email = ?')->execute([$key]);
