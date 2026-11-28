@@ -148,6 +148,8 @@ async function withBusy(btn, fn) {
 
 const ICONS = {
   home: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  eyeOff: 'M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.7A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5',
   plus: 'M12 5v14M5 12h14',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
@@ -544,6 +546,7 @@ async function signIn(form, btn) {
 
 /** Switches the sign-in page between the sign-in form and the create-account form. */
 function showSignupForm(on) {
+  $$('.pw__toggle[aria-pressed="true"]').forEach((b) => b.click()); // hide any shown password when switching forms
   $('#login-form').hidden = on;
   $('#signup-form').hidden = !on;
   $('#login-heading').textContent = on ? 'Create account' : 'Sign in';
@@ -1742,8 +1745,60 @@ const isSheet = () => matchMedia('(max-width: 600px)').matches;
 let modalTrigger = null; // the element that opened the modal, so it can grow out of it
 let modalLocked = false; // true while the permission check runs as other accounts
 
+/** Adds a show/hide button to every password input under root. Safe to call twice. */
+function addPasswordToggles(root) {
+  $$('input[type="password"]', root).forEach((input) => {
+    if (input.parentElement.classList.contains('pw')) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'pw';
+    input.replaceWith(wrap);
+    const btn = document.createElement('button');
+    btn.type = 'button'; // never submits the form
+    btn.className = 'pw__toggle';
+    const paint = (show) => {
+      btn.setAttribute('aria-pressed', String(show));
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.innerHTML = icon(show ? 'eyeOff' : 'eye');
+    };
+    btn.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      paint(show);
+    });
+    paint(false);
+    wrap.append(input, btn);
+  });
+}
+
+/** Strength guide under each "new password" field (not the confirm field). Advisory: it never blocks submit. */
+function addPasswordMeters(root) {
+  $$('input[autocomplete="new-password"]:not([name="confirm"])', root).forEach((input) => {
+    const field = input.closest('.field');
+    if (!field || field.querySelector('.pw-meter')) return;
+    const meter = document.createElement('div');
+    meter.className = 'pw-meter';
+    meter.hidden = true;
+    meter.setAttribute('aria-live', 'polite');
+    meter.innerHTML = '<span class="pw-meter__bar" aria-hidden="true"><i></i><i></i><i></i></span><span class="pw-meter__label small"></span><ul class="pw-meter__tips small muted"></ul>';
+    field.append(meter);
+    input.addEventListener('input', () => {
+      const f = input.form;
+      const mine = f?.firstName
+        ? [f.firstName.value, f.lastName.value, f.schoolId.value, f.email.value.split('@')[0]]
+        : [Session.user?.first_name, Session.user?.last_name, Session.user?.school_id_no, Session.user?.institutional_email?.split('@')[0]];
+      const r = window.passwordStrength(input.value, mine);
+      meter.hidden = !input.value;
+      meter.dataset.level = r.level;
+      $('.pw-meter__label', meter).textContent = `Password strength: ${r.label}`;
+      $('.pw-meter__tips', meter).innerHTML = r.tips.map((t) => `<li>${esc(t)}</li>`).join('');
+    });
+  });
+}
+
 function openModal(html, onMount) {
   $('#modal-body').innerHTML = html;
+  addPasswordToggles($('#modal-body'));
+  addPasswordMeters($('#modal-body'));
   const dlg = modal();
   if (!dlg.open) {
     dlg.showModal();
@@ -2310,6 +2365,8 @@ function bindGlobalEvents() {
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
+  addPasswordToggles(document);
+  addPasswordMeters(document);
   const loginForm = $('#login-form');
   const loginCheck = wireValidation(loginForm, {
     email: (val) => (val ? '' : 'Enter your email.'),
