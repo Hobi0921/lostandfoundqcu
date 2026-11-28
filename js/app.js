@@ -1524,19 +1524,23 @@ async function viewSignups() {
   </section>`;
 }
 
-/** Zoom view for an ID photo: fit, zoom in and out, actual size, drag to move. Esc closes it. */
-function openIdZoom(id, name) {
-  openModal(`${modalHead('School ID photo', esc(name))}
+const openIdZoom = (id, name) =>
+  openZoom({ title: 'School ID photo', subtitle: name, src: `api/file.php?kind=idphoto&id=${Number(id)}`, alt: `School ID photo of ${name}` });
+
+/** Zoom view for a photo: fit, zoom in and out, actual size, drag to move. Esc closes it. backToItem reopens that item. */
+function openZoom({ title, subtitle, src, alt, backToItem }) {
+  openModal(`${modalHead(title, esc(subtitle))}
     <div class="zoom">
       <div class="row zoom__bar">
+        ${backToItem ? '<button type="button" class="btn btn--secondary btn--small" data-zoom="back">Back to item</button>' : ''}
         <button type="button" class="btn btn--secondary btn--small" data-zoom="out" aria-label="Zoom out">&minus;</button>
         <button type="button" class="btn btn--secondary btn--small" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" class="btn btn--secondary btn--small" data-zoom="fit">Fit</button>
         <button type="button" class="btn btn--secondary btn--small" data-zoom="actual">Actual size</button>
         <span class="small muted" id="zoom-level" aria-live="polite"></span>
       </div>
-      <div class="zoom__stage" id="zoom-stage" tabindex="0" aria-label="School ID photo. Scroll or drag to move around.">
-        <img id="zoom-img" src="api/file.php?kind=idphoto&id=${Number(id)}" alt="School ID photo of ${esc(name)}">
+      <div class="zoom__stage" id="zoom-stage" tabindex="0" aria-label="${esc(title)}. Scroll or drag to move around.">
+        <img id="zoom-img" src="${safeImg(src)}" alt="${esc(alt)}">
       </div>
     </div>`, (body) => {
     const stage = $('#zoom-stage', body);
@@ -1552,6 +1556,7 @@ function openIdZoom(id, name) {
       const b = e.target.closest('[data-zoom]');
       if (!b) return;
       const kind = b.dataset.zoom;
+      if (kind === 'back') { openItem(backToItem); return; }
       if (kind === 'in') z *= 1.5;
       else if (kind === 'out') z /= 1.5;
       else if (kind === 'fit') z = 1;
@@ -1920,7 +1925,7 @@ async function openItem(id) {
   const showPrivate = item.distinguishing_marks !== undefined;
   openModal(`
     ${modalHead(item.item_name, esc(item.category))}
-    ${item.photos.length ? `<div class="detail-photos">${item.photos.map((p) => `<img src="${safeImg(p.file_path)}" alt="Photo of ${esc(item.item_name)}">`).join('')}</div>` : ''}
+    ${item.photos.length ? `<div class="detail-photos">${item.photos.map((p) => `<button type="button" data-action="zoom-photo" data-id="${item.report_id}" data-src="${safeImg(p.file_path)}" data-name="${esc(item.item_name)}" aria-label="Zoom in on photo of ${esc(item.item_name)}"><img src="${safeImg(p.file_path)}" alt=""></button>`).join('')}</div>` : ''}
     ${mayBeMine ? `<p class="note note--match">This may be your <b>${esc(mayBeMine.lost.item_name)}</b>. If it is, choose “This is mine” and answer a few questions about it.</p>` : ''}
     <dl class="facts">
       <dt>Status</dt><dd class="facts__status">${myClaim ? claimBadge(myClaim.claim_status) : statusBadge(item.item_status)}${where ? `<span class="muted small">${esc(where)}</span>` : ''}</dd>
@@ -2232,6 +2237,7 @@ const ACTIONS = {
     toast(el.dataset.decision === 'approved' ? 'Approved.' : 'Rejected.', 'success');
     refresh();
   }),
+  'zoom-photo': (el) => openZoom({ title: el.dataset.name, subtitle: 'Photo', src: el.dataset.src, alt: `Photo of ${el.dataset.name}`, backToItem: Number(el.dataset.id) }),
   'zoom-id': (el) => openIdZoom(Number(el.dataset.id), el.dataset.name),
   'signup-review': (el) => {
     // Rejecting deletes the request and its photo for good.

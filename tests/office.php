@@ -148,8 +148,13 @@ test('office: file_allowed follows the kind rules', function () {
     assert_eq(file_allowed($db, null, 'signature', 1), null);
     $db->exec("INSERT INTO claim_proof (claim_id, file_path) VALUES (1, 'uploads/proofs/x.png')");
     assert_eq([file_allowed($db, actor($db, 1), 'proof', 1) !== null, file_allowed($db, actor($db, 2), 'proof', 1), file_allowed($db, actor($db, 3), 'proof', 1) !== null], [true, null, true]);
-    $db->exec("INSERT INTO item_photo (report_id, file_path) VALUES (9, 'uploads/items/x.png'), (1, 'uploads/items/y.png')");
-    assert_eq([file_allowed($db, actor($db, 2), 'item', 1), file_allowed($db, actor($db, 1), 'item', 1) !== null, file_allowed($db, actor($db, 3), 'item', 1) !== null], [null, true, true]);
-    assert_eq(file_allowed($db, actor($db, 1), 'item', 2) !== null, true);
+    $photoFor = function (int $report, string $path) use ($db): int { // ids are not fixed: the seed may already attach photos
+        $db->prepare('INSERT INTO item_photo (report_id, file_path) VALUES (?, ?)')->execute([$report, $path]);
+        return (int)$db->lastInsertId();
+    };
+    $hidden = $photoFor(9, 'uploads/items/x.png');
+    $visible = $photoFor(1, 'uploads/items/y.png');
+    assert_eq([file_allowed($db, actor($db, 2), 'item', $hidden), file_allowed($db, actor($db, 1), 'item', $hidden) !== null, file_allowed($db, actor($db, 3), 'item', $hidden) !== null], [null, true, true]);
+    assert_eq(file_allowed($db, actor($db, 1), 'item', $visible) !== null, true);
     assert_eq(file_allowed($db, actor($db, 1), 'bogus', 1), null);
 });

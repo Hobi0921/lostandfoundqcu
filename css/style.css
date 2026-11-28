@@ -708,6 +708,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
 .modal__head .icon-btn { background: var(--surface-2); }
 .modal__foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
 .detail-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 20px; }
+.detail-photos button { padding: 0; border: 0; background: none; cursor: zoom-in; display: block; }
 .detail-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-lg); }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; margin: 0; }
 .facts dt { color: var(--ink-muted); font-size: var(--step--1); }
