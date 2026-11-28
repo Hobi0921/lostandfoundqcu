@@ -1,9 +1,6 @@
 <?php
 require_once __DIR__ . '/custody.php';
 
-// Only the database triggers write audit rows, so these are the only entity names there are (Task 6's dropdown).
-const AUDIT_ENTITIES = ['item_report', 'claim', 'custody_record', 'retrieval_log'];
-
 function action_auditLog(PDO $db, ?array $actor, array $in): array {
     require_can($actor, 'auditLog');
     $entity = is_string($in['entity'] ?? null) ? $in['entity'] : '';
