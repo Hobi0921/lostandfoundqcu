@@ -269,8 +269,6 @@
 /* ---------- Shell ---------- */
 [data-theme] .brand { letter-spacing: -0.01em; font-weight: 600; }
 [data-theme] .brand strong { font-weight: 800; color: var(--ink); }
-[data-theme] .brand__mark { fill: var(--brand-accent); }
-[data-theme] .brand__mark circle { fill: var(--canvas); }
 [data-theme] .nav__link { color: var(--ink-muted); font-weight: 600; }
 [data-theme] .nav__link[aria-current="page"] { background: var(--surface-2); color: var(--ink); }
 [data-theme] .nav__link:active { background: var(--surface-3); }
@@ -781,7 +779,7 @@
   padding: clamp(28px, 4vw, 56px); gap: 32px;
 }
 [data-theme] .brand--sign { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; color: var(--manila-ink); }
-[data-theme] .brand--sign .brand__mark { fill: var(--manila-ink); width: 26px; height: 26px; }
+
 [data-theme] .login__art .about { max-width: 520px; }
 [data-theme] .login__art .about__title { margin-bottom: 16px; }
 [data-theme] .login__art .about p { font-size: 1.0625rem; line-height: 1.45; color: var(--manila-muted); }
@@ -825,3 +823,34 @@
   [data-theme] .login__panel { justify-content: flex-start; padding-top: clamp(72px, 14vh, 140px); }
   [data-theme] .login__art { position: sticky; top: 20px; align-self: start; height: calc(100vh - 40px); }
 }
+
+/* ---------- Item cards: name leads, the sign is a quiet outlined plate ---------- */
+/* No ring on the left edge: it read as an unselected radio button. The notch alone says "tag". */
+[data-theme] .tag::before { display: none; }
+[data-theme] .tag { padding-left: 34px; }
+[data-theme] :is(.tag__where, .mini-tag__where) {
+  background: transparent; color: var(--ink-body); font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--tag-ring);
+}
+[data-theme] .tag__name {
+  min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+/* One line for the code and category so card heights stay even across a row */
+[data-theme] .tag__ref { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Plates stay on one line; cards pack from the top instead of spreading */
+[data-theme] .tag { align-content: start; }
+[data-theme] .tag__where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+
+/* ---------- Brand: a navy sign plate with a tag that points the way ---------- */
+[data-theme] .brand { gap: 10px; font-size: 1.25rem; font-weight: 700; letter-spacing: 0; }
+[data-theme] .brand strong { font-weight: 700; color: var(--accent); }
+[data-theme] .brand__mark { width: 30px; height: 30px; fill: none; }
+[data-theme] .brand__plate { fill: var(--sign-bg-brand, #0B2A5B); }
+[data-theme] .brand__tag { fill: #fff; }
+:root[data-theme="dark"] .brand__plate { fill: #2A66C8; }
+/* On the navy panel the plate flips to white and the tag to navy */
+[data-theme] .brand--sign { font-size: 1.5rem; }
+[data-theme] .brand--sign strong { color: var(--manila-muted); }
+[data-theme] .brand--sign .brand__mark { width: 36px; height: 36px; }
+[data-theme] .brand--sign .brand__plate { fill: #fff; }
+[data-theme] .brand--sign .brand__tag { fill: #0B2A5B; }

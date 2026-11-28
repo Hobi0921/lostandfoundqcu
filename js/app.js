@@ -899,7 +899,8 @@ const miniTag = (found) => `
     <svg class="mini-tag__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>`;
 
-function tagCard(item, personal = NO_PERSONAL) {
+/** `browse` lists only items in the locker, so a plain "In custody" chip would repeat on every card; it is left off there. */
+function tagCard(item, personal = NO_PERSONAL, browse = false) {
   const photo = safeImg(item.photos?.[0]?.file_path);
   const verb = item.report_type === 'lost' ? 'Lost in' : 'Found in';
   const myClaim = personal.claims[item.report_id];
@@ -910,13 +911,14 @@ function tagCard(item, personal = NO_PERSONAL) {
     ? `<span class="stamp stamp--${myClaim}">Your claim: ${esc(CLAIM_STATUS[myClaim])}</span>`
     : myLostName
       ? `<span class="stamp stamp--match">May be your ${esc(myLostName)}</span>`
+      : browse && item.item_status === 'in_custody' ? ''
       : `<span class="stamp stamp--${esc(item.item_status)}">${esc(ITEM_STATUS[item.item_status] ?? item.item_status)}${where ? `<span class="sr-only">, ${esc(where[0].toLowerCase() + where.slice(1))}</span>` : ''}</span>`;
   return `
     <button type="button" class="tag ${item.report_type === 'lost' ? 'tag--lost' : ''} ${myLostName && !myClaim ? 'tag--match' : ''}" data-action="open-item" data-id="${item.report_id}">
       ${photo ? `<img class="tag__thumb" src="${photo}" alt="">` : `<span class="tag__thumb">${icon(CATEGORY_ICON[item.category] ?? 'tag')}</span>`}
       <span class="tag__name">${esc(item.item_name)}</span>
       <span class="tag__ref"><span class="tag__code">${esc(item.ref)}</span> · ${esc(item.category)}</span>
-      <span class="tag__where" title="${verb} ${esc(item.building)}, ${fmtDate(item.date_occurred)}">${verb} ${esc(shortBuilding(item.building))} · ${relDate(item.date_occurred)}</span>
+      <span class="tag__where" title="${verb} ${esc(item.building)}, ${fmtDate(item.date_occurred)}">${browse ? '' : `${verb} `}${esc(shortBuilding(item.building))} · ${relDate(item.date_occurred)}</span>
       ${chip}
     </button>`;
 }
@@ -964,7 +966,7 @@ async function viewHome() {
         <a href="#/catalog">Browse all found items</a>
       </div>
       ${inStorage.length
-        ? `<div class="tag-grid">${shown.map((r) => tagCard(r, personal)).join('')}</div>`
+        ? `<div class="tag-grid">${shown.map((r) => tagCard(r, personal, true)).join('')}</div>`
         : emptyState(
           'Nothing in storage right now',
           'Items show up here as soon as someone turns them in. If you lost something, report it and we’ll tell you when a match comes in.',
@@ -1066,7 +1068,7 @@ async function viewCatalog(params) {
     ${filtered ? `<p class="result-line">${items.length} result${items.length === 1 ? '' : 's'} <a href="#/catalog">Clear</a></p>` : ''}
     <section>
       ${items.length
-        ? `<div class="tag-grid">${items.map((r) => tagCard(r, personal)).join('')}</div>`
+        ? `<div class="tag-grid">${items.map((r) => tagCard(r, personal, true)).join('')}</div>`
         : emptyState('Nothing found', 'Try another word or category.', can('reportLost') ? '<a class="btn" href="#/report?type=lost">Report it as lost</a>' : '')}
     </section>`;
 }
