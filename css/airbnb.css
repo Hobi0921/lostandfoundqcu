@@ -742,3 +742,10 @@
   :root[data-theme="light"] { --hairline: #8A8170; --hairline-soft: #B5AC9A; --ink-muted: #4A4236; --border-strong: #5E5545; }
   :root[data-theme="dark"] { --hairline: #746B5B; --hairline-soft: #5A5246; --ink-muted: #D2C9B8; --border-strong: #A39883; }
 }
+
+/* Touch screens: every control meets the 44px target size. */
+@media (pointer: coarse) {
+  [data-theme] .btn--small, [data-theme] .sidebar__foot .btn--block { min-height: 44px; }
+  [data-theme] .icon-btn { min-width: 44px; min-height: 44px; }
+  [data-theme] button.submit { min-height: 44px; }
+}

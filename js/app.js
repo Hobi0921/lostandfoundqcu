@@ -1023,7 +1023,7 @@ async function viewHome() {
         <h2 class="${returning ? 'sr-only' : ''}">${returning ? 'Search or report' : 'Lost something?'}</h2>
         <form class="hero-search" id="hero-search" role="search">
           <label class="sr-only" for="hero-q">Search found items</label>
-          <input id="hero-q" type="search" name="q" placeholder="Try “umbrella” or “ID”">
+          <input id="hero-q" type="search" name="q" placeholder="Umbrella, ID, keys…">
           <button class="btn" type="submit">Search</button>
         </form>
       </div>

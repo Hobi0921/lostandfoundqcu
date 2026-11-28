@@ -247,7 +247,7 @@ svg { flex-shrink: 0; }
   min-width: 18px; padding: 0 5px;
   border-radius: var(--r-pill);
   background: var(--ink); color: var(--canvas);
-  font-size: .6875rem; font-weight: 600; text-align: center; line-height: 18px;
+  font-size: .75rem; font-weight: 600; text-align: center; line-height: 18px;
 }
 .sidebar__foot { margin-top: auto; display: grid; gap: 12px; }
 .user-chip { display: grid; gap: 1px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--surface-2); }
@@ -310,7 +310,7 @@ svg { flex-shrink: 0; }
   position: absolute; top: -2px; right: -2px;
   min-width: 18px; height: 18px; padding: 0 5px;
   border-radius: 9px; background: var(--ink); color: var(--canvas);
-  font-size: .6875rem; font-weight: 600; line-height: 18px; text-align: center;
+  font-size: .75rem; font-weight: 600; line-height: 18px; text-align: center;
   box-shadow: 0 0 0 2px var(--canvas);
 }
 .banner { max-width: 1240px; width: calc(100% - 2 * clamp(16px, 3vw, 30px)); margin: 20px auto 0; border-radius: var(--r-pill); background: var(--surface); color: var(--amber); padding: 10px 20px; font-size: var(--step--1); font-weight: 500; }
@@ -633,7 +633,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
   position: absolute; top: 0; left: 0;
   width: 20px; height: 20px; border-radius: 50%;
   background: var(--surface-3); color: var(--ink-muted);
-  font-weight: 600; font-size: .6875rem; display: grid; place-items: center; z-index: 1;
+  font-weight: 600; font-size: .75rem; display: grid; place-items: center; z-index: 1;
 }
 .timeline li::after { content: ""; position: absolute; top: 9px; left: 20px; right: 0; height: 2px; background: var(--surface-3); }
 .timeline li:last-child::after { display: none; }
@@ -849,7 +849,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
     display: grid; justify-items: center; gap: 2px;
     padding: 6px 0;
     border-radius: var(--r-pill);
-    font-size: .6875rem; font-weight: 500; color: var(--ink-muted); text-decoration: none;
+    font-size: .75rem; font-weight: 500; color: var(--ink-muted); text-decoration: none;
     transition: background-color .15s, color .15s, transform var(--press);
   }
   .tabbar button { background: none; border: 0; font-family: inherit; cursor: pointer; }
@@ -874,7 +874,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
   .bar { grid-template-columns: 110px 1fr 32px; }
   .facts { grid-template-columns: 1fr; gap: 2px; }
   .facts dd { margin-bottom: 10px; }
-  .timeline li { font-size: .65rem; }
+  .timeline li { font-size: .75rem; }
 
   /* The modal becomes a bottom sheet you can drag down to dismiss (app.js) */
   .modal {
