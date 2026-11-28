@@ -1433,21 +1433,80 @@ async function viewSignups() {
   return `<section>
     ${rows.map((r) => `
       <article class="claim-card">
-        <div class="row row--between">
-          <div class="list__main">
-            <b>${esc(r.first_name)} ${esc(r.last_name)}</b>
-            <span class="muted small">${esc(r.institutional_email)} &middot; ID ${esc(r.school_id_no)}${r.department ? ` &middot; ${esc(r.department)}` : ''} &middot; ${fmtDate(r.date_registered)}</span>
-          </div>
-        </div>
         <div class="review">
-          <div class="photo-previews"><img src="api/file.php?kind=idphoto&id=${Number(r.user_id)}" alt="School ID photo of ${esc(r.first_name)} ${esc(r.last_name)}"></div>
-          <div class="row">
-            <button class="btn btn--success" data-action="signup-review" data-id="${Number(r.user_id)}" data-decision="approved">Approve</button>
-            <button class="btn btn--danger" data-action="signup-review" data-id="${Number(r.user_id)}" data-decision="rejected">Reject</button>
+          <button type="button" class="id-photo" data-action="zoom-id" data-id="${Number(r.user_id)}" data-name="${esc(`${r.first_name} ${r.last_name}`)}" aria-label="Zoom in on the school ID photo of ${esc(r.first_name)} ${esc(r.last_name)}">
+            <img src="api/file.php?kind=idphoto&id=${Number(r.user_id)}" alt="School ID photo of ${esc(r.first_name)} ${esc(r.last_name)}">
+            <span class="small muted">Click to zoom</span>
+          </button>
+          <div class="stack">
+            <dl class="details">
+              <dt>Name</dt><dd>${esc(r.first_name)} ${esc(r.last_name)}</dd>
+              <dt>Email</dt><dd>${esc(r.institutional_email)}</dd>
+              <dt>School ID no.</dt><dd>${esc(r.school_id_no)}</dd>
+              <dt>Department</dt><dd>${esc(r.department || 'Not given')}</dd>
+              <dt>Requested</dt><dd>${fmtDateTime(r.date_registered)}</dd>
+            </dl>
+            ${r.same_id_name
+              ? `<p class="flag flag--bad" role="note"><b>Check this one.</b> School ID ${esc(r.school_id_no)} is already used by ${esc(r.same_id_name)} (${esc(r.same_id_status)}).</p>`
+              : `<p class="flag flag--ok" role="note">No other account uses this ID number.</p>`}
+            <div class="row">
+              <button class="btn btn--success" data-action="signup-review" data-id="${Number(r.user_id)}" data-decision="approved">Approve</button>
+              <button class="btn btn--danger" data-action="signup-review" data-id="${Number(r.user_id)}" data-decision="rejected">Reject</button>
+            </div>
           </div>
         </div>
       </article>`).join('')}
   </section>`;
+}
+
+/** Zoom view for an ID photo: fit, zoom in and out, actual size, drag to move. Esc closes it. */
+function openIdZoom(id, name) {
+  openModal(`${modalHead('School ID photo', esc(name))}
+    <div class="zoom">
+      <div class="row zoom__bar">
+        <button type="button" class="btn btn--secondary btn--small" data-zoom="out" aria-label="Zoom out">&minus;</button>
+        <button type="button" class="btn btn--secondary btn--small" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" class="btn btn--secondary btn--small" data-zoom="fit">Fit</button>
+        <button type="button" class="btn btn--secondary btn--small" data-zoom="actual">Actual size</button>
+        <span class="small muted" id="zoom-level" aria-live="polite"></span>
+      </div>
+      <div class="zoom__stage" id="zoom-stage" tabindex="0" aria-label="School ID photo. Scroll or drag to move around.">
+        <img id="zoom-img" src="api/file.php?kind=idphoto&id=${Number(id)}" alt="School ID photo of ${esc(name)}">
+      </div>
+    </div>`, (body) => {
+    const stage = $('#zoom-stage', body);
+    const img = $('#zoom-img', body);
+    let z = 1; // 1 = the photo fits the width of the stage
+    const apply = () => {
+      z = Math.min(8, Math.max(1, z));
+      img.style.width = `${z * 100}%`;
+      stage.classList.toggle('is-zoomed', z > 1);
+      $('#zoom-level', body).textContent = `${Math.round(z * 100)}%`;
+    };
+    $('.zoom__bar', body).addEventListener('click', (e) => { // not on body: #modal-body outlives this dialog
+      const b = e.target.closest('[data-zoom]');
+      if (!b) return;
+      const kind = b.dataset.zoom;
+      if (kind === 'in') z *= 1.5;
+      else if (kind === 'out') z /= 1.5;
+      else if (kind === 'fit') z = 1;
+      else z = img.naturalWidth / stage.clientWidth; // one photo pixel per screen pixel
+      apply();
+    });
+    let drag = null; // mouse drag moves the photo; touch and keyboard use the stage's own scrolling
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || z === 1) return;
+      drag = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop };
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      stage.scrollLeft = drag.left - (e.clientX - drag.x);
+      stage.scrollTop = drag.top - (e.clientY - drag.y);
+    });
+    ['pointerup', 'pointercancel'].forEach((t) => stage.addEventListener(t, () => { drag = null; }));
+    apply();
+  });
 }
 
 /* Office: pickups */
@@ -2099,11 +2158,17 @@ const ACTIONS = {
     toast(el.dataset.decision === 'approved' ? 'Approved.' : 'Rejected.', 'success');
     refresh();
   }),
-  'signup-review': (el) => withBusy(el, async () => {
-    await api.reviewSignup(Number(el.dataset.id), el.dataset.decision);
-    toast(el.dataset.decision === 'approved' ? 'Account approved.' : 'Request rejected.', 'success');
-    refresh();
-  }),
+  'zoom-id': (el) => openIdZoom(Number(el.dataset.id), el.dataset.name),
+  'signup-review': (el) => {
+    // Rejecting deletes the request and its photo for good.
+    // eslint-disable-next-line no-alert
+    if (el.dataset.decision === 'rejected' && !confirm('Reject this request? The ID photo is deleted and the student has to sign up again.')) return undefined;
+    return withBusy(el, async () => {
+      await api.reviewSignup(Number(el.dataset.id), el.dataset.decision);
+      toast(el.dataset.decision === 'approved' ? 'Account approved.' : 'Request rejected.', 'success');
+      refresh();
+    });
+  },
   release: (el) => withBusy(el, () => openRelease(Number(el.dataset.id))),
   match: (el) => withBusy(el, async () => {
     await api.setMatch(Number(el.dataset.id), el.dataset.status);

@@ -80,13 +80,25 @@ test('signup: only an administrator lists and reviews requests, and each is revi
             assert_throws(fn() => action_reviewSignup($db, actor($db, $uid), ['userId' => $id, 'decision' => 'approved']), 403, DENIED);
         }
         $list = action_pendingSignups($db, actor($db, 6), []);
-        assert_eq(array_keys($list[0]), ['user_id', 'first_name', 'last_name', 'institutional_email', 'school_id_no', 'department', 'date_registered'], 'no hash, no photo path');
+        assert_eq(array_keys($list[0]), ['user_id', 'first_name', 'last_name', 'institutional_email', 'school_id_no', 'department', 'date_registered', 'same_id_name', 'same_id_status'], 'no hash, no photo path');
+        assert_eq([$list[0]['same_id_name'], $list[0]['same_id_status']], [null, null]);
         assert_eq(action_consoleCounts($db, actor($db, 6), [])['signups'], 1);
         assert_throws(fn() => action_reviewSignup($db, actor($db, 6), ['userId' => $id, 'decision' => 'maybe']), 400, 'Choose approve or reject.');
         assert_throws(fn() => action_reviewSignup($db, actor($db, 6), ['userId' => 1, 'decision' => 'approved']), 400, 'That request was already reviewed.');
         action_reviewSignup($db, actor($db, 6), ['userId' => $id, 'decision' => 'approved']);
         assert_throws(fn() => action_reviewSignup($db, actor($db, 6), ['userId' => $id, 'decision' => 'rejected']), 400, 'That request was already reviewed.');
         assert_eq(one($db, 'SELECT account_status FROM `user` WHERE user_id = ?', [$id]), 'active');
+    } finally { cleanup_ids($before); }
+});
+
+test('signup: a request using an existing school ID number is flagged with that account', function () {
+    $db = fresh_db(); $before = id_files();
+    try {
+        action_signUp($db, null, signup_in(['schoolId' => '25-9001']));
+        $r = action_pendingSignups($db, actor($db, 6), [])[0];
+        assert_eq([$r['same_id_name'], $r['same_id_status']], ['Ryan Laxamana', 'active']);
+        $db->exec("UPDATE `user` SET account_status = 'suspended' WHERE user_id = 1");
+        assert_eq(action_pendingSignups($db, actor($db, 6), [])[0]['same_id_status'], 'suspended');
     } finally { cleanup_ids($before); }
 });
 
