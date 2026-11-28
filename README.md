@@ -3,6 +3,8 @@
 Lost and found system for Quezon City University: a PHP 8.2 JSON API over MySQL (XAMPP's MariaDB), with a plain HTML, CSS and JavaScript front end.
 
 ## Setup
+Clone `main`. After pulling later updates, run `npm run db:migrate`. If XAMPP is not at `C:\xampp`, change the paths in `package.json`.
+
 Needs XAMPP installed at `C:\xampp` (PHP 8.2) and Node.js (npm only runs the scripts, so there is nothing to `npm install`).
 
 1. Start MySQL in the XAMPP Control Panel.
@@ -45,6 +47,8 @@ While `'testing' => true` in `config.php`, the sidebar shows "Testing tools":
 - "Reset demo data" (administrators only) restores the demo data and signs you out. Other people stay signed in.
 
 ## Defense
+Full runbook, demo script and likely questions: [docs/DEFENSE.md](docs/DEFENSE.md).
+
 1. `npm run db:reset`
 2. Set `'testing' => false` in `config.php` for the clean UI, then reload the page. This also turns off Check permissions and Reset demo data, so `npm run db:reset` is then the only reset.
 3. `npm start`
