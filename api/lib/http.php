@@ -25,7 +25,7 @@ function handle_request(array $server, string $body, callable $dbFactory): array
     }
     try {
         $actor = current_actor($db);
-        set_audit_context($db, $actor['user_id'] ?? null, $server['REMOTE_ADDR'] ?? '');
+        set_audit_context($db, $actor['user_id'] ?? null, client_ip($server));
         $data = (ACTIONS[$name])($db, $actor, $in);
         return [200, ['ok' => true, 'data' => $data]];
     } catch (ApiError $e) {

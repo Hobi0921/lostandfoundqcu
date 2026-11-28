@@ -33,7 +33,7 @@ function db(?string $name = null): PDO {
 
 /** Runs $fn as one audited write. Joins an open transaction (Task 5 wraps actions in one); otherwise owns its own. */
 function write_tx(PDO $db, array $actor, callable $fn): mixed {
-    set_audit_context($db, (int)$actor['user_id'], $_SERVER['REMOTE_ADDR'] ?? '');
+    set_audit_context($db, (int)$actor['user_id'], client_ip($_SERVER));
     if ($db->inTransaction()) return run_signalled($fn);
     $db->beginTransaction();
     try {

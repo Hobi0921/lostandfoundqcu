@@ -100,6 +100,10 @@ test('auth: five wrong tries lock the email for 15 minutes', function () use ($p
     $db = fresh_db();
     for ($i = 0; $i < 5; $i++) assert_throws(fn() => action_signIn($db, null, ['email' => $ryan, 'password' => 'bad']), 400, 'Wrong email or password.');
     assert_throws(fn() => action_signIn($db, null, ['email' => $ryan, 'password' => $pw($ryan)]), 429, 'Too many tries. Wait 15 minutes and try again.');
+    $_SERVER['REMOTE_ADDR'] = '127.0.0.1'; $_SERVER['HTTP_CF_CONNECTING_IP'] = '203.0.113.9'; // someone else on the tunnel
+    $other = action_signIn($db, null, ['email' => $ryan, 'password' => $pw($ryan)])['user']['user_id'];
+    unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_CF_CONNECTING_IP']);
+    assert_eq($other, 1);
     $db->exec('UPDATE sign_in_attempt SET attempted_at = attempted_at - INTERVAL 16 MINUTE');
     assert_eq(action_signIn($db, null, ['email' => $ryan, 'password' => $pw($ryan)])['user']['user_id'], 1);
     assert_eq((int)$db->query('SELECT COUNT(*) FROM sign_in_attempt')->fetchColumn(), 0);

@@ -53,12 +53,20 @@ function action_me(PDO $db, ?array $actor, array $in): array { return me_payload
 
 function action_signOut(PDO $db, ?array $actor, array $in): null { end_session(); return null; }
 
+// Behind cloudflared every request comes from loopback; trust its header only then.
+function client_ip(array $server): string {
+    $ip = $server['REMOTE_ADDR'] ?? '';
+    return in_array($ip, ['127.0.0.1', '::1'], true) ? ($server['HTTP_CF_CONNECTING_IP'] ?? $ip) : $ip;
+}
+
 function action_signIn(PDO $db, ?array $actor, array $in): array {
     $email = is_string($in['email'] ?? null) ? strtolower(trim($in['email'])) : '';
     $password = is_string($in['password'] ?? null) ? $in['password'] : '';
 
+    // The lock is per email and caller, so a stranger's wrong tries can't lock the real user out.
+    $key = $email . '|' . client_ip($_SERVER);
     $st = $db->prepare('SELECT COUNT(*) FROM sign_in_attempt WHERE email = ? AND attempted_at > NOW() - INTERVAL 15 MINUTE');
-    $st->execute([$email]);
+    $st->execute([$key]);
     if ((int)$st->fetchColumn() >= 5) throw new ApiError(429, 'Too many tries. Wait 15 minutes and try again.');
 
     $st = $db->prepare('SELECT user_id, institutional_email, password_hash, account_status FROM `user` WHERE institutional_email = ?');
@@ -67,12 +75,12 @@ function action_signIn(PDO $db, ?array $actor, array $in): array {
     // Always verify, so unknown emails and NULL hashes take the same time.
     $ok = password_verify($password, $row['password_hash'] ?? DUMMY_HASH) && $row && $row['password_hash'] !== null;
     if (!$ok) {
-        $db->prepare('INSERT INTO sign_in_attempt (email) VALUES (?)')->execute([$email]);
+        $db->prepare('INSERT INTO sign_in_attempt (email) VALUES (?)')->execute([$key]);
         throw new ApiError(400, 'Wrong email or password.');
     }
     if ($row['account_status'] !== 'active') throw new ApiError(403, 'This account is suspended. Contact the MIS Office.');
 
-    $db->prepare('DELETE FROM sign_in_attempt WHERE email = ?')->execute([$email]);
+    $db->prepare('DELETE FROM sign_in_attempt WHERE email = ?')->execute([$key]);
     if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
     $_SESSION = ['user_id' => (int)$row['user_id'], 'email' => $row['institutional_email']];
     return me_payload(find_actor($db, (int)$row['user_id']));
