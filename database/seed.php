@@ -37,6 +37,19 @@ function seed(PDO $db): void {
             'item_name' => $name, 'item_description' => $desc, 'distinguishing_marks' => $marks,
             'date_occurred' => $daysAgo($ago), 'date_reported' => $daysAgo($ago), 'item_status' => $status, 'is_archived' => 0,
         ]);
+        // Attaches database/seed-photos/<slug>.(jpg|png|webp) to a report if the file exists; skipped silently otherwise.
+        $photo = function (int $rid, string $slug) use ($ins): void {
+            foreach (['jpg', 'png', 'webp'] as $ext) {
+                $src = __DIR__ . "/seed-photos/$slug.$ext";
+                if (!is_file($src)) continue;
+                $dir = dirname(__DIR__) . '/uploads/items';
+                if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) throw new RuntimeException('Cannot create upload folder.');
+                $name = md5($slug) . ".$ext"; // stable name, so repeated resets overwrite instead of piling up files
+                copy($src, "$dir/$name");
+                $ins('item_photo', ['report_id' => $rid, 'file_path' => "uploads/items/$name"]);
+                return;
+            }
+        };
         $q = fn($rid, $text, $answer) => $ins('verification_question', ['report_id' => $rid, 'question_text' => $text, 'expected_answer' => $answer, 'is_required' => 1]);
         $custody = fn($rid, $by, $ago, $cat, $status = 'retained') => $ins('custody_record', [
             'report_id' => $rid, 'received_by' => $by, 'storage_location' => STORAGE_LOCATION, 'date_deposited' => $daysAgo($ago),
@@ -46,39 +59,48 @@ function seed(PDO $db): void {
 
         // Found items: all turned in by office staff, so both students can claim them
         $r1 = $report(5, 'found', 9, 3, 'Black folding umbrella', 'Compact black umbrella with a curved handle.', 'Initials K.M. written on the strap. One rib is bent.', 3, 'in_custody', '2nd floor hallway, beside the stairs');
+        $photo($r1, 'umbrella');
         $q($r1, 'What initials are written on the strap?', 'KM');
         $custody($r1, 3, 3, 9);
 
         $r2 = $report(4, 'found', 1, 2, 'Casio scientific calculator', 'Gray Casio calculator left on a desk after class.', 'Battery cover is held with clear tape. Name sticker scratched off.', 5, 'in_custody', 'Room 304, front row desk');
+        $photo($r2, 'calculator');
         $q($r2, 'What is holding the battery cover in place?', 'tape');
         $custody($r2, 3, 5, 1);
 
         $r3 = $report(5, 'found', 2, 4, 'QCU ID with blue lanyard', 'Student ID on a blue lanyard, found on a bench.', 'Name on ID: Mark Santos.', 1, 'pending_surrender', 'Bench near the flagpole');
+        $photo($r3, 'id-lanyard');
         $q($r3, 'Whose name is printed on the ID?', 'Mark Santos');
 
         $r4 = $report(5, 'found', 5, 1, 'Gray hoodie', 'Plain gray pullover hoodie, size L.', '"Batch 2025" printed on the back.', 70, 'in_custody', 'Ground floor lobby');
+        $photo($r4, 'hoodie');
         $q($r4, 'What is printed on the back?', 'Batch 2025');
         $custody($r4, 5, 70, 5);
 
         $r5 = $report(4, 'found', 7, 3, 'Green stainless tumbler', 'Green stainless steel tumbler, about 900 mL.', 'Cat sticker near the bottom. Dent on the lid.', 2, 'in_custody', "Room 201, under the teacher's table");
+        $photo($r5, 'tumbler');
         $q($r5, 'What sticker is on the tumbler?', 'cat');
         $custody($r5, 4, 2, 7);
 
         $r6 = $report(3, 'found', 1, 2, 'USB flash drive', 'Small black USB flash drive left in a computer lab port.', 'SanDisk 32 GB. Has a folder named "CC105 Project".', 8, 'claim_pending', 'Computer lab, 4th floor, PC 12');
+        $photo($r6, 'usb');
         $q6a = $q($r6, 'What brand is the flash drive?', 'SanDisk');
         $q6b = $q($r6, 'Name one folder saved on it.', 'CC105 Project');
         $custody($r6, 3, 8, 1);
 
         $r7 = $report(5, 'found', 6, 4, 'Motorcycle key with red keychain', 'Single motorcycle key on a red rubber keychain.', 'Keychain says "Ride safe". Honda key.', 12, 'awaiting_release', 'Near the motorcycle parking');
+        $photo($r7, 'motorcycle-key');
         $q7 = $q($r7, 'What does the keychain say?', 'Ride safe');
         $custody($r7, 5, 12, 6);
 
         $r8 = $report(3, 'found', 8, 5, 'Brown leather wallet', 'Brown bifold wallet, no cash inside.', 'Contains a library card.', 25, 'returned', 'Registrar waiting area');
+        $photo($r8, 'wallet');
         $custody($r8, 3, 25, 8, 'released');
 
         // Lost reports
         $l1 = $report(1, 'lost', 7, 3, 'Green tumbler', 'Green stainless tumbler, left somewhere in Belmonte.', 'Has a cat sticker and a dented lid.', 2, 'open', 'One of the 2nd floor classrooms');
-        $report(2, 'lost', 1, 4, 'Wireless earbuds case', 'White earbuds charging case, probably dropped at the OG.', 'Small scratch on the hinge.', 4, 'open');
+        $photo($l1, 'lost-tumbler');
+        $photo($report(2, 'lost', 1, 4, 'Wireless earbuds case', 'White earbuds charging case, probably dropped at the OG.', 'Small scratch on the hinge.', 4, 'open'), 'lost-earbuds');
 
         $ins('match_suggestion', ['lost_report_id' => $l1, 'found_report_id' => $r5, 'match_score' => 0.82, 'match_status' => 'suggested', 'generated_at' => $daysAgo(2)]);
 
