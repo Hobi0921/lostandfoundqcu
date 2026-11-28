@@ -12,6 +12,7 @@ Needs XAMPP installed at `C:\xampp` (PHP 8.2) and Node.js (npm only runs the scr
 5. `npm start`, then open http://localhost:8000.
 
 `config.php` is not in git. If it is missing, every page shows a generic error and the PHP error log says `config.php is missing`.
+Optional, before the defense: `powershell -ExecutionPolicy Bypass -File database\make-app-user.ps1` gives the app its own database user (instead of `root`) and limits MariaDB to this PC. Restart MySQL in XAMPP afterwards.
 
 ## Commands
 - `npm run db:reset` rebuilds the `ifind_qcu` database with the demo data. It does not delete photos already in `uploads/`.
