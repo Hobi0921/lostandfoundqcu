@@ -184,6 +184,10 @@ test('auth: handle_request me and signOut', function () {
 });
 
 // ---- router ----
+test('site: index.html declares a favicon, so browsers do not request a missing /favicon.ico', function () {
+    assert_eq((bool)preg_match('/<link[^>]+rel="icon"/', file_get_contents(__DIR__ . '/../index.html')), true);
+});
+
 test('router: private paths are blocked, public ones are not', function () {
     // Paths are given raw (as REQUEST_URI sends them); the router decodes once, like this.
     $blocked = ['/config.php', '/config.php::$DATA', '/config.php%3A%3A$DATA', '/GIT~1/config', '/SUPERP~1/x', '/CONFIG.PHP', '/Database/seed.php',
