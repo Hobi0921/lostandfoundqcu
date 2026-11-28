@@ -45,6 +45,7 @@ CREATE TABLE `user` (
   contact_no           VARCHAR(20)  NULL,
   school_id_photo      VARCHAR(255) NULL, -- sign-up request only; the administrator compares it with the details
   account_status       VARCHAR(20)  NOT NULL DEFAULT 'active',
+  must_change_password TINYINT(1)   NOT NULL DEFAULT 0, -- set by an administrator reset; cleared when the user picks their own
   date_registered      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_user_email  CHECK (institutional_email LIKE '%@qcu.edu.ph'),
   CONSTRAINT chk_user_status CHECK (account_status IN ('active', 'suspended', 'pending')),

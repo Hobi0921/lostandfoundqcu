@@ -47,3 +47,19 @@ function action_resetDemo(PDO $db, ?array $actor, array $in): null {
     end_session();
     return null;
 }
+
+/** For a user who forgot their password and showed their school ID at the MIS Office. The temporary password is returned once and never stored. */
+function action_resetPassword(PDO $db, ?array $actor, array $in): array {
+    require_can($actor, 'resetPasswords');
+    $email = strtolower(str_in($in['email'] ?? null));
+    if ($email === $actor['institutional_email']) throw new ApiError(400, 'Change your own password from the menu instead.');
+    $temp = bin2hex(random_bytes(6));
+    write_tx($db, $actor, function () use ($db, $email, $temp) {
+        $row = row1($db, "SELECT user_id FROM `user` WHERE institutional_email = ? AND account_status = 'active' FOR UPDATE", [$email]);
+        if (!$row) throw new ApiError(400, 'No active account has that email.');
+        $db->prepare('UPDATE `user` SET password_hash = ?, must_change_password = 1 WHERE user_id = ?')->execute([password_hash($temp, PASSWORD_DEFAULT), $row['user_id']]);
+        // Attempts are keyed "email|ip" and the admin doesn't know the ip; LEFT() compares exactly, where LIKE would treat "_" in an email as a wildcard.
+        $db->prepare("DELETE FROM sign_in_attempt WHERE LEFT(email, CHAR_LENGTH(?) + 1) = CONCAT(?, '|')")->execute([$email, $email]);
+    });
+    return ['password' => $temp];
+}

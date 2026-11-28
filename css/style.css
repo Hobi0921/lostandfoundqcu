@@ -946,3 +946,5 @@ details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--st
 /* Sign-in errors: always in the DOM so screen readers announce them; collapses when empty */
 .login__message { color: var(--red); font-size: var(--step--1); }
 .login__message:empty { display: none; }
+
+.temp-password { display: inline-block; padding: 0.5rem 0.75rem; font-size: 1.25rem; letter-spacing: 0.04em; user-select: all; border: 1px solid var(--hairline, currentColor); border-radius: 8px; }

@@ -198,7 +198,7 @@ const isOffline = () => !navigator.onLine || Net.simulatedOffline;
 
 const NO_CONNECTION = 'No connection to the database server. Reconnect and try again.';
 // "Pretend I'm offline" blocks writes only; reads still work
-const WRITES = new Set(['fileReport', 'syncBuffered', 'fileClaim', 'markRead', 'markAllRead', 'receiveItem', 'reviewClaim', 'releaseItem', 'setMatch', 'approveDisposal', 'resetDemo', 'signUp', 'reviewSignup']);
+const WRITES = new Set(['fileReport', 'syncBuffered', 'fileClaim', 'markRead', 'markAllRead', 'receiveItem', 'reviewClaim', 'releaseItem', 'setMatch', 'approveDisposal', 'resetDemo', 'signUp', 'reviewSignup', 'changePassword', 'resetPassword']);
 
 /** Who is signed in and what they may do. Filled from the server's `me` and `signIn`. */
 const Session = {
@@ -257,6 +257,8 @@ const api = {
   signUp: (form) => post('signUp', form),
   pendingSignups: () => post('pendingSignups'),
   reviewSignup: (userId, decision) => post('reviewSignup', { userId, decision }),
+  changePassword: (current, next) => post('changePassword', { current, new: next }),
+  resetPassword: (email) => post('resetPassword', { email }),
   me: () => post('me'),
   signOut: () => post('signOut'),
   lookups: () => post('lookups'),
@@ -396,6 +398,7 @@ const ROUTES = {
   disposal: { title: 'Disposal', icon: 'trash', group: 'console', need: 'viewDisposal', render: viewDisposal, count: 'disposals' },
   hotspots: { title: 'Stats', icon: 'chart', group: 'console', need: 'officeWork', render: viewHotspots },
   signups:  { title: 'Sign-up requests', label: 'Sign-ups', icon: 'folder', group: 'console', need: 'reviewSignups', render: viewSignups, count: 'signups' },
+  passwords: { title: 'Reset a password', label: 'Passwords', icon: 'shield', group: 'console', need: 'resetPasswords', render: viewResetPassword },
   audit:    { title: 'Activity log', icon: 'shield', group: 'console', need: 'auditLog', render: viewAudit },
 };
 
@@ -515,6 +518,8 @@ function showApp() {
   $('.dev-tools').hidden = !Session.testing;
   $('[data-action="reset-demo"]').hidden = Session.role !== 'Administrator';
   updateConnectionUi();
+  // An administrator reset this password, so it is only good for choosing a new one.
+  if (Number(u.must_change_password) === 1 && !modal().open) openPasswordDialog({ forced: true });
 }
 
 async function signIn(form, btn) {
@@ -573,6 +578,7 @@ async function signUp(form, btn) {
 }
 
 async function signOut() {
+  modalLocked = false; // the forced password dialog must not keep the sign-out from closing it
   await api.signOut().catch(() => {});
   Session.clear();
   renderToken++;
@@ -1424,6 +1430,67 @@ async function viewClaims() {
   </section>`;
 }
 
+/* Office: password reset (administrator) */
+function viewResetPassword() {
+  return `<section class="stack">
+    <p class="muted">For someone who forgot their password. Check their school ID first, then enter their email. You get a temporary password to give them. It works once, and they must choose their own when they sign in.</p>
+    <label class="field"><span class="field__label">Their email</span>
+      <input type="email" id="reset-email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourname@qcu.edu.ph"></label>
+    <div><button type="button" class="btn" data-action="reset-password">Reset password</button></div>
+  </section>`;
+}
+
+/** Shown once: the temporary password is not stored anywhere readable. */
+function showTempPassword(email, password) {
+  openModal(`${modalHead('Temporary password', esc(email))}
+    <div class="stack">
+      <p>Give this to them in person. It only works for choosing a new password.</p>
+      <p><code class="temp-password">${esc(password)}</code></p>
+      <p class="small muted">It won't be shown again. Resetting again makes a new one.</p>
+      <div class="modal__foot"><button type="button" class="btn" data-action="close-modal">Done</button></div>
+    </div>`);
+}
+
+/** Change password. Forced after an administrator reset: no way out except choosing a new one or signing out. */
+function openPasswordDialog({ forced = false } = {}) {
+  const head = forced
+    ? '<div class="modal__head"><div><h2 id="modal-title">Choose a new password</h2><p class="muted small">The MIS Office gave you a temporary password. Pick your own to continue.</p></div></div>'
+    : modalHead('Change password');
+  openModal(`${head}
+    <form id="password-form" class="stack" novalidate>
+      <p id="password-message" class="login__message" role="alert"></p>
+      <label class="field"><span class="field__label">${forced ? 'Temporary password' : 'Current password'}</span>
+        <input type="password" name="current" autocomplete="current-password" required></label>
+      <label class="field"><span class="field__label">New password</span>
+        <input type="password" name="next" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <span class="field__hint">8 to 72 characters.</span></label>
+      <label class="field"><span class="field__label">Confirm new password</span>
+        <input type="password" name="confirm" autocomplete="new-password" required></label>
+      <div class="modal__foot">
+        ${forced ? '<button type="button" class="btn btn--secondary" data-action="sign-out">Sign out</button>' : '<button type="button" class="btn btn--secondary" data-action="close-modal">Cancel</button>'}
+        <button type="submit" class="btn">Change password</button>
+      </div>
+    </form>`, (root) => {
+    if (forced) modalLocked = true;
+    const form = $('#password-form', root);
+    form.current.focus();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = $('#password-message', root);
+      message.textContent = '';
+      if (form.next.value !== form.confirm.value) { message.textContent = "The two passwords don't match."; form.confirm.focus(); return; }
+      await withBusy(e.submitter, async () => {
+        try { await api.changePassword(form.current.value, form.next.value); } catch (err) { message.textContent = err.message; return; }
+        modalLocked = false;
+        Session.user.must_change_password = 0;
+        closeModal();
+        toast('Password changed.', 'success');
+        render();
+      });
+    });
+  });
+}
+
 /* Office: sign-up requests (administrator) */
 async function viewSignups() {
   const rows = await api.pendingSignups();
@@ -2076,6 +2143,15 @@ function bindTheme() {
 const ACTIONS = {
   'toggle-theme': () => setTheme(currentTheme() === 'light' ? 'dark' : 'light'),
   'sign-out': signOut,
+  'change-password': () => { closeMenu(); openPasswordDialog(); },
+  'reset-password': (el) => withBusy(el, async () => {
+    const input = $('#reset-email');
+    const email = input.value.trim();
+    if (!email) { input.focus(); throw new Error('Enter their email.'); }
+    const { password } = await api.resetPassword(email);
+    input.value = '';
+    showTempPassword(email.toLowerCase(), password);
+  }),
   'check-permissions': (el) => withBusy(el, async () => {
     closeMenu();
     // The server runs the check against every demo account, so keep the modal open until it's done

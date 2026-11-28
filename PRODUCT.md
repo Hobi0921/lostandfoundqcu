@@ -48,6 +48,7 @@ A campus-specific workflow, not a generic bulletin board of lost and found posts
 - **Capstone status:** iFind QCU is a capstone/thesis project. It is not yet commissioned or deployed by the university.
 - **Current build:** plain HTML, CSS and JavaScript front end (no framework or build step) on a PHP 8.2 JSON API (`api/index.php`) over MySQL (XAMPP's MariaDB 10.4) through PDO prepared statements. The business rules and role permissions live in PHP. Database triggers write the audit log and enforce disposal: two different custodians must approve, and only after the retention deadline.
 - **Authentication:** password sign-in with `@qcu.edu.ph` demo accounts and a server session. Roles come from the USER table. Students can create an account from the sign-in page with a school ID photo; it stays pending until an administrator approves it in the Sign-ups tab.
+- **Password recovery:** an administrator resets a forgotten password in person (temporary password shown once, must be replaced at next sign-in). Signed-in users can change their own.
 - **Demo data:** seeded into the database by `npm run db:reset`. With `testing` on in `config.php`, "Testing tools" offers "Pretend I'm offline", "Check permissions" and "Reset demo data" (administrators).
 - **Interface language:** English only, written in plain English.
 - **Terminology** (use these exact words in the interface):

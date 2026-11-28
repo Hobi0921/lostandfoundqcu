@@ -40,11 +40,11 @@ function permission_cases(PDO $db): array {
             'receiveItem(QCU ID)' => ['receiveItem', ['reportId' => $rid('QCU ID with blue lanyard')]],
             'reviewClaim(flash drive)' => ['reviewClaim', $review], 'releaseItem(motorcycle key)' => ['releaseItem', ['claimId' => $keyClaim, 'form' => []]],
             'setMatch(tumbler)' => ['setMatch', $match], 'approveDisposal(hoodie)' => ['approveDisposal', $dispose],
-            'pendingSignups()' => ['pendingSignups', []], 'reviewSignup(Loa)' => ['reviewSignup', ['userId' => $loa, 'decision' => 'approved']]],
+            'pendingSignups()' => ['pendingSignups', []], 'reviewSignup(Loa)' => ['reviewSignup', ['userId' => $loa, 'decision' => 'approved']], 'resetPassword()' => ['resetPassword', ['email' => 'x@qcu.edu.ph']]],
         $jellica => ['pendingClaims()' => ['pendingClaims', []], 'matches()' => ['matches', []], 'disposalQueue()' => ['disposalQueue', []],
             'reviewClaim(flash drive)' => ['reviewClaim', $review], 'setMatch(tumbler)' => ['setMatch', $match], 'approveDisposal(hoodie)' => ['approveDisposal', $dispose],
-            'auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost], 'syncBuffered(lost)' => ['syncBuffered', $sync]],
-        $kasther => ['auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
+            'auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'resetPassword()' => ['resetPassword', ['email' => 'x@qcu.edu.ph']], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost], 'syncBuffered(lost)' => ['syncBuffered', $sync]],
+        $kasther => ['auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'resetPassword()' => ['resetPassword', ['email' => 'x@qcu.edu.ph']], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
         $reese => ['approveDisposal(hoodie)' => ['approveDisposal', $dispose], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
     ];
     $ok = fn($v) => true;
