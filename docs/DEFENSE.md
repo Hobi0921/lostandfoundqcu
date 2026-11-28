@@ -23,6 +23,11 @@ Demo passwords are in `config.php`. Share them with groupmates privately, never 
 5. **Second custodian** (Christien Jimenez): approve the same disposal. Point out that one person cannot do both.
 6. **Security guard** (Jellica Fontanilla): show what the role can and cannot do.
 
+## Photos for the demo items
+Put images in `database/seed-photos/` named after the item, as `.jpg`, `.png` or `.webp`, then run `npm run db:reset`:
+`umbrella`, `calculator`, `id-lanyard`, `hoodie`, `tumbler`, `usb`, `motorcycle-key`, `wallet`, `lost-tumbler`, `lost-earbuds`.
+Missing names are skipped. Commit the images so groupmates get them too. New reports made in the app take photos through the form (JPG, PNG or WebP, 2 MB max).
+
 ## Likely questions
 - **Why PHP and plain JavaScript?** Runs on XAMPP, which the school PCs and our laptops already have. No build step, nothing to install.
 - **How are roles enforced?** On the server. Every API action checks the role, and the front end only hides buttons. The "Check permissions" tool (with `testing` on) tries every blocked action as the wrong role.
