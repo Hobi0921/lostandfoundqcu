@@ -404,7 +404,7 @@ const ROUTES = {
   audit:    { title: 'Activity log', icon: 'shield', group: 'console', need: 'auditLog', render: viewAudit },
 };
 
-const OFFICE_TABS = { 'Security Guard': ['home', 'report', 'registry', 'release'], default: ['home', 'registry', 'claims', 'release'] };
+const OFFICE_TABS = ['home', 'registry', 'claims', 'release'];
 const canSee = (route) => !route.need || can(route.need);
 // Office accounts can't report lost items, so the report page reads as "Log a found item" for them
 const officeView = (r) => !can('reportLost') && r.officeTitle;
@@ -444,7 +444,7 @@ async function renderNav() {
 
   // Mobile bottom tabs: everyday pages for the public, the office's own four plus "More" for staff
   $('#tabbar').innerHTML = Session.isConsole
-    ? (OFFICE_TABS[Session.role] ?? OFFICE_TABS.default).filter((k) => canSee(ROUTES[k])).map((k) => tab(k, ROUTES[k])).join('')
+    ? OFFICE_TABS.filter((k) => canSee(ROUTES[k])).map((k) => tab(k, ROUTES[k])).join('')
       + `<button type="button" data-action="open-menu" aria-controls="sidebar">${icon('menu')}<span>More</span></button>`
     : main.map(([k, r]) => tab(k, r)).join('');
 
@@ -1125,7 +1125,7 @@ async function viewReport(params) {
 
         <label class="field"><span class="field__label">Hidden details <span class="optional">optional</span></span>
           <textarea name="distinguishing_marks" maxlength="500" placeholder="Stickers, scratches, names written on it"></textarea>
-          <span class="field__hint">${can('myItems') ? 'Only you and the custodians' : 'Only custodians'} can see this.${lost ? '' : ' It helps them check claims.'}</span></label>
+          <span class="field__hint">${can('myItems') ? 'Only you and the guards' : 'Only guards'} can see this.${lost ? '' : ' It helps them check claims.'}</span></label>
 
         <label class="field"><span class="field__label">Photos <span class="optional">optional, up to 3</span></span>
           <input type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple>
@@ -1663,13 +1663,13 @@ async function viewDisposal() {
       <td>${fmtDate(r.retention_deadline)}<br><span class="muted">${r.daysLeft < 0 ? `${Math.abs(r.daysLeft)} days ago` : `in ${r.daysLeft} days`}</span></td>
       ${isDue ? `<td>${r.approverOne ? `1 of 2 <span class="muted">(${esc(r.approverOne)})</span>` : '0 of 2'}
         ${approver ? `<div class="disposal-action">${r.approvedByMe
-          ? '<span class="muted">Waiting for another custodian</span>'
+          ? '<span class="muted">Waiting for another guard</span>'
           : `<button class="btn btn--danger btn--small" data-action="dispose" data-id="${r.custody_id}">Approve</button>`}</div>` : ''}</td>` : ''}
     </tr>`).join('')}</tbody></table></div>`;
 
   return `
     <section>
-      <div class="section-head"><h2>Ready to dispose</h2><span class="muted small">${approver ? 'Needs 2 different approvers' : 'Two different custodians must approve.'}</span></div>
+      <div class="section-head"><h2>Ready to dispose</h2><span class="muted small">${approver ? 'Needs 2 different approvers' : 'Two different guards must approve.'}</span></div>
       ${due.length ? table(due, true) : emptyState('Nothing to dispose')}
     </section>
     ${soon.length ? `<section><div class="section-head"><h2>Coming up</h2></div>${table(soon, false)}</section>` : ''}`;
@@ -1996,7 +1996,7 @@ async function openItem(id) {
       ${item.reporter ? `<dt>Reported by</dt><dd>${esc(item.reporter)}</dd>` : ''}
       ${item.custody ? `<dt>Storage</dt><dd>${esc(item.custody.storage_location)}, until ${fmtDate(item.custody.retention_deadline)}</dd>` : ''}
     </dl>
-    ${showPrivate ? `<div class="private"><b>Hidden details</b>${can('seePrivate') ? '' : ' <span class="optional">only you and the custodians can see this</span>'}<br>${esc(item.distinguishing_marks || 'None')}
+    ${showPrivate ? `<div class="private"><b>Hidden details</b>${can('seePrivate') ? '' : ' <span class="optional">only you and the guards can see this</span>'}<br>${esc(item.distinguishing_marks || 'None')}
       ${item.questions.length && item.questions[0].expected_answer !== undefined ? `<br><br><b>Security questions</b><br>${item.questions.map((q) => `${esc(q.question_text)} <span class="muted">(${esc(q.expected_answer)})</span>`).join('<br>')}` : ''}</div>` : ''}
     <div class="modal__foot">${action}</div>`);
 }

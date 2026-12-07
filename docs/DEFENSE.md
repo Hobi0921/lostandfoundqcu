@@ -19,9 +19,8 @@ Demo passwords are in `config.php`. Share them with groupmates privately, never 
 1. **Student** (Ryan Laxamana): search for an item, open it, file a claim.
 2. **Student sign-up**: "Create account" with an ID photo. It cannot sign in yet.
 3. **Administrator** (Reese Labuni): Sign-ups tab, check the ID photo, approve. Passwords tab: reset a password, show the one-time temporary password, sign in with it and choose a new one.
-4. **Custodian** (Kasther Troi Segarra): log a found item, review the claim, queue an item for disposal, approve, sign out.
-5. **Second custodian** (Christien Jimenez): approve the same disposal. Point out that one person cannot do both.
-6. **Security guard** (Jellica Fontanilla): show what the role can and cannot do.
+4. **Security guard** (Kasther Troi Segarra): log a found item, review the claim, queue an item for disposal, approve, sign out.
+5. **Second guard** (Christien Jimenez): approve the same disposal. Point out that one person cannot do both.
 
 ## Photos for the demo items
 Put images in `database/seed-photos/` named after the item, as `.jpg`, `.png` or `.webp`, then run `npm run db:reset`:
@@ -34,7 +33,7 @@ Missing names are skipped. Commit the images so groupmates get them too. New rep
 - **How are passwords stored?** Hashed with PHP `password_hash`. The admin reset gives a temporary password shown once, and the user must replace it at sign-in.
 - **SQL injection?** Queries use prepared statements.
 - **Sessions?** `httponly`, `samesite=Lax` cookies, and sign-in attempts are rate-limited per email.
-- **Why two custodians for disposal?** So no single person can dispose of an item alone.
+- **Why two guards for disposal?** So no single person can dispose of an item alone.
 - **Audit trail?** Database triggers record who changed what, using the signed-in user's id.
 - **Forgot password with no email?** Show the school ID at the MIS Office. The app has no mail server.
 

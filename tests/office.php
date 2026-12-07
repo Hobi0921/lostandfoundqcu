@@ -28,7 +28,7 @@ test('office: reviewClaim approve, double review and own claim', function () {
     assert_throws(fn() => action_reviewClaim($db, $kas, ['claimId' => $own, 'decision' => 'approved']), 400, "You can't review your own claim.");
     assert_throws(fn() => action_reviewClaim($db, actor($db, 4), ['claimId' => $own, 'decision' => 'maybe']), 400, 'Choose approve or reject.');
     assert_throws(fn() => action_reviewClaim($db, actor($db, 4), ['claimId' => $own, 'decision' => 'rejected', 'remarks' => 'no']), 400, 'Add a reason so the claimant knows why.');
-    assert_throws(fn() => action_reviewClaim($db, actor($db, 5), ['claimId' => $own, 'decision' => 'approved']), 403, DENIED);
+    assert_throws(fn() => action_reviewClaim($db, actor($db, 1), ['claimId' => $own, 'decision' => 'approved']), 403, DENIED);
 });
 
 test('office: reviewClaim reject puts the item back in custody and tells the claimant', function () {
@@ -67,12 +67,12 @@ test('office: releaseItem validation leaves no files, and claimForRelease needs 
     assert_eq($r['item']['custody']['storage_location'], 'storage locker, New Academic Building');
 });
 
-test('office: approveDisposal needs two different custodians after the deadline', function () {
+test('office: approveDisposal needs two different guards after the deadline', function () {
     $db = fresh_db(); $cid = custody_id($db, 'Gray hoodie');
     assert_throws(fn() => action_approveDisposal($db, actor($db, 6), ['custodyId' => $cid]), 403, DENIED);
     assert_eq(action_approveDisposal($db, actor($db, 3), ['custodyId' => $cid]), 'first');
     assert_eq(one($db, 'SELECT disposal_status FROM custody_record WHERE custody_id = ?', [$cid]), 'pending_disposal');
-    assert_throws(fn() => action_approveDisposal($db, actor($db, 3), ['custodyId' => $cid]), 400, 'A different custodian must give the second approval.');
+    assert_throws(fn() => action_approveDisposal($db, actor($db, 3), ['custodyId' => $cid]), 400, 'A different guard must give the second approval.');
     assert_eq(action_approveDisposal($db, actor($db, 4), ['custodyId' => $cid]), 'final');
     assert_eq([one($db, 'SELECT item_status FROM item_report WHERE item_name = ?', ['Gray hoodie']), (int)one($db, 'SELECT is_archived FROM item_report WHERE item_name = ?', ['Gray hoodie'])], ['disposed', 1]);
     assert_throws(fn() => action_approveDisposal($db, actor($db, 4), ['custodyId' => $cid]), 400, 'This item is no longer in storage.');
@@ -84,7 +84,7 @@ test('office: approveDisposal needs two different custodians after the deadline'
 test('office: a trigger signal inside write_tx becomes a 400 with its own message', function () {
     $db = fresh_db();
     assert_throws(fn() => write_tx($db, actor($db, 3), fn() => $db->exec('UPDATE custody_record SET approved_by_one = 3, approved_by_two = 3 WHERE custody_id = 3')),
-        400, 'A different custodian must give the second approval.');
+        400, 'A different guard must give the second approval.');
     assert_eq($db->inTransaction(), false);
 });
 
@@ -129,7 +129,7 @@ test('office: pendingClaims hides password hashes and proof paths', function () 
     assert_eq(array_keys($c['claimant']), ['user_id', 'first_name', 'last_name', 'school_id_no']);
     assert_eq($c['proofs'][0]['file_path'], 'api/file.php?kind=proof&id=1');
     assert_eq([count($c['answers']), $c['answers'][0]['question']['expected_answer'], $c['competing']], [2, 'SanDisk', 0]);
-    assert_throws(fn() => action_pendingClaims($db, actor($db, 5), []), 403, DENIED);
+    assert_throws(fn() => action_pendingClaims($db, actor($db, 1), []), 403, DENIED);
 });
 
 test('office: setMatch confirms with a notification and handles it once', function () {

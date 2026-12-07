@@ -25,7 +25,7 @@ function permission_cases(PDO $db): array {
         'location_id' => $one('SELECT location_id FROM campus_location WHERE building_name = ?', ['Open Grounds (OG)']), 'date_occurred' => date('c'), 'item_name' => 'Test bag'];
     $claimIn = ['reportId' => $umbrella, 'answers' => [], 'statement' => str_repeat('x', 40), 'proofs' => []];
     $uid = fn(string $role, int $n = 0) => $one('SELECT u.user_id FROM `user` u JOIN role r USING (role_id) WHERE r.role_name = ? ORDER BY u.user_id LIMIT 1 OFFSET ' . $n, [$role]);
-    $ryan = $uid('Student'); $loa = $uid('Student', 1); $jellica = $uid('Security Guard'); $kasther = $uid('Custodian'); $reese = $uid('Administrator');
+    $ryan = $uid('Student'); $loa = $uid('Student', 1); $jellica = $uid('Security Guard'); $reese = $uid('Administrator');
 
     $other = ['userId' => $loa];
     $review = ['claimId' => $flash, 'decision' => 'rejected', 'remarks' => 'check'];
@@ -41,10 +41,7 @@ function permission_cases(PDO $db): array {
             'reviewClaim(flash drive)' => ['reviewClaim', $review], 'releaseItem(motorcycle key)' => ['releaseItem', ['claimId' => $keyClaim, 'form' => []]],
             'setMatch(tumbler)' => ['setMatch', $match], 'approveDisposal(hoodie)' => ['approveDisposal', $dispose],
             'pendingSignups()' => ['pendingSignups', []], 'reviewSignup(Loa)' => ['reviewSignup', ['userId' => $loa, 'decision' => 'approved']], 'resetPassword()' => ['resetPassword', ['email' => 'x@qcu.edu.ph']]],
-        $jellica => ['pendingClaims()' => ['pendingClaims', []], 'matches()' => ['matches', []], 'disposalQueue()' => ['disposalQueue', []],
-            'reviewClaim(flash drive)' => ['reviewClaim', $review], 'setMatch(tumbler)' => ['setMatch', $match], 'approveDisposal(hoodie)' => ['approveDisposal', $dispose],
-            'auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'resetPassword()' => ['resetPassword', ['email' => 'x@qcu.edu.ph']], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost], 'syncBuffered(lost)' => ['syncBuffered', $sync]],
-        $kasther => ['auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'resetPassword()' => ['resetPassword', ['email' => 'x@qcu.edu.ph']], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
+        $jellica => ['auditLog()' => ['auditLog', []], 'pendingSignups()' => ['pendingSignups', []], 'resetPassword()' => ['resetPassword', ['email' => 'x@qcu.edu.ph']], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost], 'syncBuffered(lost)' => ['syncBuffered', $sync]],
         $reese => ['approveDisposal(hoodie)' => ['approveDisposal', $dispose], 'fileClaim(umbrella)' => ['fileClaim', $claimIn], 'fileReport(lost)' => ['fileReport', $lost]],
     ];
     $ok = fn($v) => true;
@@ -52,12 +49,12 @@ function permission_cases(PDO $db): array {
     $allowed = [
         $ryan => ['item(umbrella)' => ['item', ['id' => $umbrella], fn($i) => !array_key_exists('distinguishing_marks', $i) && array_key_exists('custody', $i) && $i['custody'] === null && array_key_exists('reporter', $i) && $i['reporter'] === null && !array_key_exists('reporter_id', $i)],
             'item(Green tumbler)' => ['item', ['id' => $rid('Green tumbler')], fn($i) => array_key_exists('distinguishing_marks', $i)]],
-        $jellica => ['item(motorcycle key)' => ['item', ['id' => $key], fn($i) => !array_key_exists('distinguishing_marks', $i) && isset($i['questions'][0]) && !array_key_exists('expected_answer', $i['questions'][0])
+        $jellica => ['item(motorcycle key)' => ['item', ['id' => $key], fn($i) => ($i['questions'][0]['expected_answer'] ?? null) === 'Ride safe'
                 && ($i['custody'] ?? null) !== null && ($i['reporter'] ?? null) !== null],
+            'pendingClaims()' => ['pendingClaims', [], $ok], 'matches()' => ['matches', [], $ok], 'disposalQueue()' => ['disposalQueue', [], $ok],
             'registry()' => ['registry', [], $ok], 'turnoverQueue()' => ['turnoverQueue', [], $ok],
-            'releaseQueue()' => ['releaseQueue', [], fn($q) => count($q['history'] ?? []) > 0 && !array_filter($q['history'], fn($h) => array_key_exists('distinguishing_marks', $h['item'] ?? []))],
+            'releaseQueue()' => ['releaseQueue', [], fn($q) => count($q['history'] ?? []) > 0],
             'hotspots()' => ['hotspots', [], $ok]],
-        $kasther => ['item(motorcycle key)' => ['item', ['id' => $key], fn($i) => ($i['questions'][0]['expected_answer'] ?? null) === 'Ride safe'], 'pendingClaims()' => ['pendingClaims', [], $ok]],
         $reese => ['auditLog()' => ['auditLog', [], $ok], 'pendingSignups()' => ['pendingSignups', [], $ok], 'disposalQueue()' => ['disposalQueue', [], $ok]],
     ];
 

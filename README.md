@@ -41,8 +41,8 @@ Open **http://127.0.0.1:8000** in your browser. Keep the terminal window open wh
 |---|---|---|
 | Ryan Laxamana | laxamana.25-9001@qcu.edu.ph | Student |
 | Loa Candaza | candaza.25-9002@qcu.edu.ph | Student |
-| Kasther Troi Segarra | k.segarra@qcu.edu.ph | Custodian |
-| Christien Jimenez | c.jimenez@qcu.edu.ph | Custodian |
+| Kasther Troi Segarra | k.segarra@qcu.edu.ph | Security Guard |
+| Christien Jimenez | c.jimenez@qcu.edu.ph | Security Guard |
 | Jellica Fontanilla | j.fontanilla@qcu.edu.ph | Security Guard |
 | Reese Labuni | r.labuni@qcu.edu.ph | Administrator |
 
@@ -52,7 +52,7 @@ The passwords are the ones you typed in `config.php`.
 - **Student:** search for an item and file a claim.
 - **New student:** click **Create account** on the sign-in page. The account cannot sign in until the administrator (Reese Labuni) approves it in the **Sign-ups** tab.
 - **Forgot password:** the administrator opens the **Passwords** tab, enters the person's email and gives them the temporary password. They must choose a new one when they sign in. Anyone signed in can also use **Change password** in the menu.
-- **Disposal needs two custodians:** sign in as Kasther Troi Segarra and approve, sign out, then sign in as Christien Jimenez and approve.
+- **Disposal needs two guards:** sign in as Kasther Troi Segarra and approve, sign out, then sign in as Christien Jimenez and approve.
 
 ## If something goes wrong
 - **Every page shows an error:** `config.php` is missing. Do step 3.

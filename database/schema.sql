@@ -298,7 +298,7 @@ END//
 CREATE TRIGGER trg_custody_bu BEFORE UPDATE ON custody_record FOR EACH ROW
 BEGIN
   IF NEW.approved_by_two IS NOT NULL AND NEW.approved_by_two = NEW.approved_by_one THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A different custodian must give the second approval.';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A different guard must give the second approval.';
   END IF;
   IF NEW.disposal_status = 'disposed' AND (NEW.approved_by_one IS NULL OR NEW.approved_by_two IS NULL) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Disposal needs two approvals.';
@@ -335,8 +335,7 @@ DELIMITER ;
 INSERT INTO role (role_name, description) VALUES
   ('Student',        'Can report, search, and claim items.'),
   ('Faculty/Staff',  'Can report, search, and claim items.'),
-  ('Custodian',      'Manages custody, reviews claims, approves disposal.'),
-  ('Security Guard', 'Receives turnovers and releases items.'),
+  ('Security Guard', 'Receives turnovers, reviews claims, releases items, approves disposal.'),
   ('Administrator',  'Full access, including the activity log.');
 
 INSERT INTO item_category (category_name) VALUES

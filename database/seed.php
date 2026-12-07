@@ -18,10 +18,10 @@ function seed(PDO $db): void {
         $users = [
             [1, 'laxamana.25-9001@qcu.edu.ph', '25-9001', 'Laxamana', 'Ryan', 'BSIT'],
             [1, 'candaza.25-9002@qcu.edu.ph', '25-9002', 'Candaza', 'Loa', 'BS Entrepreneurship'],
-            [3, 'k.segarra@qcu.edu.ph', 'EMP-0107', 'Segarra', 'Kasther Troi', 'Office of Student Affairs'],
-            [3, 'c.jimenez@qcu.edu.ph', 'EMP-0112', 'Jimenez', 'Christien', 'Office of Student Affairs'],
-            [4, 'j.fontanilla@qcu.edu.ph', 'EMP-0230', 'Fontanilla', 'Jellica', 'Security Office'],
-            [5, 'r.labuni@qcu.edu.ph', 'EMP-0001', 'Labuni', 'Reese', 'MIS Office'],
+            [3, 'k.segarra@qcu.edu.ph', 'EMP-0107', 'Segarra', 'Kasther Troi', 'Security Office'],
+            [3, 'c.jimenez@qcu.edu.ph', 'EMP-0112', 'Jimenez', 'Christien', 'Security Office'],
+            [3, 'j.fontanilla@qcu.edu.ph', 'EMP-0230', 'Fontanilla', 'Jellica', 'Security Office'],
+            [4, 'r.labuni@qcu.edu.ph', 'EMP-0001', 'Labuni', 'Reese', 'MIS Office'],
         ];
         foreach ($users as [$role, $email, $sid, $last, $first, $dept]) {
             $pw = config()['demo_passwords'][$email] ?? throw new RuntimeException("config.php has no demo password for $email");

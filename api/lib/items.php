@@ -140,7 +140,7 @@ function insert_report(PDO $db, array $actor, array $p, array $questions, array 
         $db->prepare('INSERT INTO verification_question (report_id, question_text, expected_answer, is_required) VALUES (?,?,?,1)')
             ->execute([$id, mb_substr($q['question_text'], 0, 200), mb_substr($q['expected_answer'], 0, 120)]);
     }
-    if ($type === 'found') notify_roles($db, ['Custodian', 'Security Guard'], 'turnover', "A found \"$name\" was reported. Expect a turnover.", ['report_id' => $id]);
+    if ($type === 'found') notify_roles($db, ['Security Guard'], 'turnover', "A found \"$name\" was reported. Expect a turnover.", ['report_id' => $id]);
     $report = find_report($db, $id);
     foreach (generate_matches($db, $report) as [$lostId, $foundId]) {
         $lost = find_report($db, $lostId);

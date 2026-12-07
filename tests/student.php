@@ -30,12 +30,15 @@ test('student: item hides private details from other students', function () {
     assert_throws(fn() => action_item($db, $ryan, ['id' => 'x']), 404, 'That item no longer exists.');
 });
 
-test('student: item shows the key to staff but not its private details to the guard', function () {
+test('student: item shows private details and the answer key to guards, not to students', function () {
     $db = fresh_db(); $id = rid($db, 'Motorcycle key with red keychain');
+    $s = action_item($db, actor($db, 1), ['id' => $id]);
+    assert_eq(array_key_exists('distinguishing_marks', $s), false);
+    assert_eq(array_key_exists('expected_answer', $s['questions'][0]), false);
     $g = action_item($db, actor($db, 5), ['id' => $id]);
-    assert_eq(array_key_exists('distinguishing_marks', $g), false);
-    assert_eq(array_key_exists('expected_answer', $g['questions'][0]), false);
+    assert_eq(array_key_exists('distinguishing_marks', $g), true);
     assert_eq($g['custody'] !== null, true);
+    assert_eq($g['questions'][0]['expected_answer'], 'Ride safe');
     assert_eq(action_item($db, actor($db, 3), ['id' => $id])['questions'][0]['expected_answer'], 'Ride safe');
 });
 
@@ -106,7 +109,7 @@ test('student: fileClaim', function () {
     assert_eq(one($db, 'SELECT item_status FROM item_report WHERE report_id = ?', [$um]), 'claim_pending');
     $who = $db->prepare('SELECT user_id FROM notification WHERE claim_id = ? ORDER BY user_id');
     $who->execute([$c['claim_id']]);
-    assert_eq(array_map('intval', $who->fetchAll(PDO::FETCH_COLUMN)), [1, 3, 4, 6]);
+    assert_eq(array_map('intval', $who->fetchAll(PDO::FETCH_COLUMN)), [1, 3, 4, 5, 6]);
     assert_throws(fn() => action_fileClaim($db, actor($db, 1), $in), 400, 'You already have a claim in review for this item.');
     assert_eq(action_myActiveClaim($db, actor($db, 1), ['reportId' => $um])['claim_id'], $c['claim_id']);
 });

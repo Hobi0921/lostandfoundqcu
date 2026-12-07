@@ -14,7 +14,7 @@ test('seed: six demo accounts with ids and roles', function () use ($emails) {
     $rows = $db->query('SELECT user_id, institutional_email, role_id FROM `user` ORDER BY user_id')->fetchAll();
     assert_eq(array_column($rows, 'institutional_email'), $emails);
     assert_eq(array_column($rows, 'user_id'), [1, 2, 3, 4, 5, 6]);
-    assert_eq(array_column($rows, 'role_id'), [1, 1, 3, 3, 4, 5]);
+    assert_eq(array_column($rows, 'role_id'), [1, 1, 3, 3, 3, 4]);
 });
 
 test('seed: passwords verify against config', function () {
@@ -136,8 +136,7 @@ test('auth: actions_for_role pins the permission table', function () {
     $expect = [
         'Student' => ['reportLost', 'logFound', 'claim', 'myItems'],
         'Faculty/Staff' => ['reportLost', 'logFound', 'claim', 'myItems'],
-        'Custodian' => [...$office, 'approveDisposal'],
-        'Security Guard' => ['logFound', 'officeWork'],
+        'Security Guard' => [...$office, 'approveDisposal'],
         'Administrator' => [...$office, 'auditLog', 'reviewSignups', 'resetPasswords'],
     ];
     foreach ($expect as $role => $list) assert_eq(actions_for_role($role), $list, $role);

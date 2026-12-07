@@ -71,7 +71,7 @@ function action_disposalQueue(PDO $db, ?array $actor, array $in): array {
         'approvedByMe' => $c['approved_by_one'] !== null && (int)$c['approved_by_one'] === (int)$actor['user_id']]), $list);
 }
 
-/** Two different custodians sign off, after the deadline. Returns 'first' or 'final'. */
+/** Two different guards sign off, after the deadline. Returns 'first' or 'final'. */
 function action_approveDisposal(PDO $db, ?array $actor, array $in): string {
     require_can($actor, 'approveDisposal');
     $id = id_in($in, 'custodyId');
@@ -85,7 +85,7 @@ function action_approveDisposal(PDO $db, ?array $actor, array $in): string {
             $db->prepare("UPDATE custody_record SET approved_by_one = ?, disposal_status = 'pending_disposal' WHERE custody_id = ?")->execute([$actor['user_id'], $id]);
             return 'first';
         }
-        if ((int)$c['approved_by_one'] === (int)$actor['user_id']) throw new ApiError(400, 'A different custodian must give the second approval.');
+        if ((int)$c['approved_by_one'] === (int)$actor['user_id']) throw new ApiError(400, 'A different guard must give the second approval.');
         $db->prepare("UPDATE custody_record SET approved_by_two = ?, disposal_status = 'disposed', date_disposed = NOW() WHERE custody_id = ?")->execute([$actor['user_id'], $id]);
         $db->prepare("UPDATE item_report SET item_status = 'disposed', is_archived = 1 WHERE report_id = ?")->execute([$r['report_id']]);
         return 'final';
